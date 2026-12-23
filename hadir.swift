@@ -14,7 +14,7 @@ struct Hadir: Codable {
 @MainActor final class JendelaSix: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
     private(set) var jendela: NSWindow?
     private(set) var web: WKWebView?
-    private var pindah = 0, ditanya = false
+    private var pindah = 0, ditanya = false, tenang = Date()   // tenang: sejak dipencet, atau sejak pertanyaan SIX lu jawab
     /// Jendela yang kelihatan baru aja ditutup.
     var ditutup: () -> Void = {}
     /// SIX nanya atau ngabarin sesuatu: lu yang jawab.
@@ -51,8 +51,8 @@ struct Hadir: Codable {
         guard await buka(alamat, cookie, id, judul, kelihatan: false), await sampai(12, { await self.js(Self.cari + "return !!b") }) else { return false }
         let awal = pindah
         guard await js(Self.cari + "if(b)setTimeout(()=>b.click());return !!b") else { return false }
-        let mulai = Date()
-        _ = await sampai(15) { self.web?.isLoading == false && (self.pindah > awal || Date().timeIntervalSince(mulai) > 4) }
+        tenang = Date()
+        _ = await sampai(15) { !self.ditanya && self.web?.isLoading == false && (self.pindah > awal || Date().timeIntervalSince(self.tenang) > 4) }
         return true
     }
 
@@ -84,8 +84,8 @@ struct Hadir: Codable {
         let u = a.request.url
         decisionHandler(u?.absoluteString.hasPrefix(Six.asal + "/") == true || (u?.scheme == "https" && u?.host == "login.microsoftonline.com") || u?.absoluteString == "about:blank" ? .allow : .cancel)
     }
-    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage m: String, initiatedByFrame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable () -> Void) { ditanya = true; _ = tanya(m, false); ditanya = false; completionHandler() }
-    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable (Bool) -> Void) { ditanya = true; let ya = tanya(m, true); ditanya = false; completionHandler(ya && w === web) }
+    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage m: String, initiatedByFrame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable () -> Void) { ditanya = true; _ = tanya(m, false); ditanya = false; tenang = Date(); completionHandler() }
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable (Bool) -> Void) { ditanya = true; let ya = tanya(m, true); ditanya = false; tenang = Date(); completionHandler(ya && w === web) }
 }
 
 extension Six {

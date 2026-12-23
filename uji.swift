@@ -372,7 +372,9 @@ extension App {
         // cuma dibuka dan dilihat
         await tombol("buka"); cek("jendela SIX bisa dibuka", await six.bukaKelas(id)); _ = await tunggu(1.5) { false }; six.jendela.tutup(); _ = await tunggu(3) { self.six.ngurusHadir }; _ = await tunggu(20) { !self.six.ngurusHadir }; cek("cuma dilihat: tombolnya masih ada", keadaan() == "buka", keadaan())
         // SIX nanya, jawabannya lama
-        six.jendela.tanya = { _, _ in RunLoop.current.run(until: Date() + 17); return true }; await tombol("tanya"); await ya(); cek("SIX nanya, lu jawabnya lama: tetap jalan", s(keadaan() == "beres", (await tekan()) == "1"), await js(hd)); six.jendela.tanya = { _, _ in true }
+        six.jendela.tanya = { _, _ in   // dialog beneran, cuma jendelanya di luar layar
+            let j = NSWindow(contentRect: NSRect(x: -9000, y: -9000, width: 50, height: 50), styleMask: [.titled], backing: .buffered, defer: false); j.isReleasedWhenClosed = false
+            RunLoop.current.add(Timer(timeInterval: 17, repeats: false) { _ in MainActor.assumeIsolated { NSApp.stopModal() } }, forMode: .modalPanel); NSApp.runModal(for: j); j.close(); return true }; await tombol("tanya"); await ya(); cek("SIX nanya, lu jawabnya lama: tetap jalan", s(keadaan() == "beres", (await tekan()) == "1"), await js(hd)); six.jendela.tanya = { _, _ in true }
         // SIX minta jeda
         await tombol("buka"); _ = await server("/_mode/429"); await baca(); let n = await server("/_log").count; await ya(); cek("SIX minta jeda: nggak ditembus tombolnya", s((await server("/_log")).count == n, (await js(hd)).contains("jeda")), await js(hd)); _ = await server("/_mode/biasa"); six.berikutnya = .distantPast; await six.perbarui()
         } else if bagian == "4" {

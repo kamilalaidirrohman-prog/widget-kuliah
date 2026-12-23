@@ -109,7 +109,7 @@ namespace WidgetKuliah
         public static Akun Baca(string n)
         {
             try { return Json.Baca<Akun>(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Berkas(n)), Garam, DataProtectionScope.CurrentUser))); }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is CryptographicException || e is ArgumentException || e is InvalidOperationException) { return null; }
+            catch (Exception) { return null; }   // rusak atau punya akun Windows lain: minta login lagi
         }
         public static void Simpan(Akun a, string n) => Simpanan.Berkas(Berkas(n), ProtectedData.Protect(Encoding.UTF8.GetBytes(Json.Tulis(a)), Garam, DataProtectionScope.CurrentUser));
         public static void Hapus(string n) => Simpanan.Buang(Berkas(n));
@@ -127,7 +127,7 @@ namespace WidgetKuliah
         public static T Baca<T>(string k) where T : class
         {
             try { return Json.Baca<T>(File.ReadAllText(Nama(k))); }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException) { return null; }
+            catch (Exception) { return null; }   // isinya rusak, apa pun bentuknya: mulai dari kosong, jangan sampai widgetnya nggak kebuka
         }
         public static void Tulis(object x, string k) => Berkas(Nama(k), Encoding.UTF8.GetBytes(Json.Tulis(x)));
         public static void Hapus(string k) => Buang(Nama(k));

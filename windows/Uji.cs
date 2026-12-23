@@ -324,8 +324,9 @@ namespace WidgetKuliah
         {
             var biji = (int)(DateTime.Now.Ticks % 100000); var r = new Random(biji); Cetak("biji " + biji); var S = Six.Asal; var E = Edunex.Api;
             foreach (var d in new[] { "", "{", "null", "[]", "{\"2194341\":null}", "{\"kelas\":null,\"tugas\":null}", "\0\u0001" })
-            { foreach (var k in new[] { "hadir", "jadwal", "tugas", "dibuang" }) File.WriteAllText(Path.Combine(Simpanan.Folder, k + ".json"), d); var s = new Six(); var e = new Edunex(); var x = s.Isi + e.Isi + s.LagiJalan.Count; }
-            foreach (var k in new[] { "hadir", "jadwal", "tugas", "dibuang" }) File.Delete(Path.Combine(Simpanan.Folder, k + ".json"));
+            { foreach (var k in new[] { "hadir", "jadwal", "tugas", "dibuang", "setelan" }) File.WriteAllText(Path.Combine(Simpanan.Folder, k + ".json"), d); foreach (var k in new[] { "six", "edunex" }) File.WriteAllText(Path.Combine(Simpanan.Folder, k + ".kunci"), d); Simpanan.Baca<Setelan>("setelan"); var s = new Six(); var e = new Edunex(); var x = s.Isi + e.Isi + s.LagiJalan.Count; }
+            foreach (var k in new[] { "six", "edunex" }) File.Delete(Path.Combine(Simpanan.Folder, k + ".kunci"));
+            foreach (var k in new[] { "hadir", "jadwal", "tugas", "dibuang", "setelan" }) File.Delete(Path.Combine(Simpanan.Folder, k + ".json"));
             Pastiin("simpanan rusak: tetap kebuka", true);
             six.Sambungan.Jeda = edunex.Sambungan.Jeda = 0.02; six.Sambungan.Batas = edunex.Sambungan.Batas = 2; six.Jendela.Tanya = (_, __) => r.Next(2) == 0;
             var f = Path.Combine(hasil, "kacau.pdf"); File.WriteAllBytes(f, new byte[9000]);

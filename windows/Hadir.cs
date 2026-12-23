@@ -31,7 +31,7 @@ namespace WidgetKuliah
         public Func<string, bool, bool> Tanya = (teks, pilih) =>
             MessageBox.Show(teks, "Pesan dari SIX", pilih ? MessageBoxButtons.OKCancel : MessageBoxButtons.OK) == DialogResult.OK;
         readonly Func<CoreWebView2Environment> mesin;
-        int pindah; bool muat, ditanya;
+        int pindah; bool muat, ditanya; Stopwatch tenang = Stopwatch.StartNew();   // tenang: sejak dipencet, atau sejak pertanyaan SIX lu jawab
         // data-lama: tombol yang udah ada sebelum kelasnya diklik, berarti bukan punya kelas ini.
         const string Cari = "const b=[...document.querySelectorAll('button,a,input[type=submit],input[type=button]')].find(x=>/^(tandai hadir|mark (as )?(present|attendance))$/i.test(((x.tagName==='INPUT'?x.value:x.textContent)||'').replace(/\\s+/g,' ').trim())&&!x.matches('[disabled],.disabled,[aria-disabled=true],[data-lama]'));";
 
@@ -74,7 +74,7 @@ namespace WidgetKuliah
                 c.ScriptDialogOpening += (_, a) =>
                 {
                     var tunda = a.GetDeferral();   // WebView2 nggak boleh ditahan di sini: nanyanya belakangan
-                    j.BeginInvoke((Action)(() => { using (tunda) { ditanya = true; try { if (Tanya(a.Message, a.Kind != CoreWebView2ScriptDialogKind.Alert) && Web == w) a.Accept(); } catch (Exception z) when (Hilang(z)) { } finally { ditanya = false; } } }));
+                    j.BeginInvoke((Action)(() => { using (tunda) { ditanya = true; try { if (Tanya(a.Message, a.Kind != CoreWebView2ScriptDialogKind.Alert) && Web == w) a.Accept(); } catch (Exception z) when (Hilang(z)) { } finally { ditanya = false; tenang.Restart(); } } }));
                 };
                 var kuki = cookie.Split(new[] { '=' }, 2); if (kuki.Length != 2) return false;
                 var x = c.CookieManager.CreateCookie(kuki[0], kuki[1], new Uri(alamat).Host, "/"); x.IsSecure = alamat.StartsWith("https:"); x.IsHttpOnly = true;
@@ -93,8 +93,8 @@ namespace WidgetKuliah
                 if (!await Buka(alamat, cookie, id, judul, false) || !await Sampai(12, () => Js(Cari + "return !!b"))) return false;
                 var awal = pindah;
                 if (!await Js(Cari + "if(b)setTimeout(()=>b.click());return !!b")) return false;
-                var jam = Stopwatch.StartNew();
-                await Sampai(15, () => Task.FromResult(!muat && (pindah > awal || jam.Elapsed.TotalSeconds > 4)));
+                tenang.Restart();
+                await Sampai(15, () => Task.FromResult(!ditanya && !muat && (pindah > awal || tenang.Elapsed.TotalSeconds > 4)));
                 return true;
             }
             finally { Tutup(); }
