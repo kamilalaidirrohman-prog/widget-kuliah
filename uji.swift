@@ -126,21 +126,31 @@ extension App {
             for a in web.trackingAreas where a.options.contains(.activeAlways) { (a.owner as? Kursor)?.mouseMoved(with: e) }
         }
         _ = await tunggu(10) { !self.edunex.sibuk }   // habis ini daftarnya nggak digambar ulang lagi
-        let hov = "const o=s=>{const x=q('#task .t '+s);return x?+getComputedStyle(x).opacity:-1}"
+        let hov = "const g=s=>getComputedStyle(q('#task .t '+s)),nyala=()=>+g('.pa').opacity===1&&g('.rl span').transform.endsWith('-18)')&&+g('.b2 .s').opacity===1,mati=()=>+g('.pa').opacity===0&&g('.rl span').transform==='none'"
         for tema in ["light", "dark"] {
             panel.orderOut(nil); panel.orderFrontRegardless(); cek("nggak aktif \(tema)", !panel.isKeyWindow)
             _ = await js("document.documentElement.dataset.theme='\(tema)';paint();return 1")
             let p = await titik("#task .t"); for x in 0..<6 { gerak(NSPoint(x: p.x + CGFloat(x), y: p.y)); try? await Task.sleep(nanoseconds: 30_000_000) }
-            cek("hover \(tema)", await js("\(hov);return await W8(()=>o('.dl')===1&&o('.hm')===1&&o('.mk')===0&&o('.tg')===0)") == "1", await js("return (q('#task .t .dl')?.innerText||'-')+' | '+(q('#task .t .hm')?.innerText||'-')"))
+            cek("hover \(tema)", await js("\(hov);return await W8(nyala)") == "1", await js("return q('#task .t').innerText.replace(/\\n+/g,' / ')+' | '+q('#task .t').getAttribute('aria-label')"))
             await gambar("hover-\(tema)", out)
             cek("digambar ulang tetap kesorot", await js("const a=q('#task .t');terimaTugas({...U,waktu:U.waktu-864e5});return a!==q('#task .t')&&q('#task .t').classList.contains('sorot')") == "1")
             gerak(await titik("#sum"))
-            cek("kursor pergi \(tema)", await js("\(hov);return await W8(()=>o('.dl')===0&&o('.mk')===1)") == "1")
+            cek("kursor pergi \(tema)", await js("\(hov);return await W8(mati)") == "1")
             await klik("[data-h=buka]")
             cek("daftar lama \(tema)", await js("return await W8(()=>document.querySelectorAll('.lm').length===2)") == "1", await kanan())
             _ = await js("await new Promise(r=>setTimeout(r,400));return 1"); await gambar("lama-\(tema)", out)
             if tema == "light" { await klik("[data-h=tutup]"); _ = await js("return await W8(()=>q('[data-h=buka]'))") }
         }
+        // tugas dibuka: panelnya melebar nutupin jadwal, Esc nutup lagi asal nggak ada isian
+        let lebar = "const lb=()=>Math.round(q('#kt').getBoundingClientRect().width),tutup=()=>getComputedStyle(q('#ks')).visibility==='hidden',esc=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"
+        _ = await js("if(q('[data-h=tutup]'))q('[data-h=tutup]').click();return 1")
+        cek("urutan kelompok", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')") == "Telat, masih diterima|Masih lama", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')"))
+        await klik("[data-t=\"0\"]")
+        cek("melebar nutupin jadwal", await js("\(lebar);return await W8(()=>lb()===639&&tutup())") == "1", await js("\(lebar);return lb()+' '+tutup()"))
+        cek("absen kebuka: ada di atas formulir, isian aman", await js("F.text='jangan ilang';draw();const h=D[0][3];D[0][3]=[['Kelas uji',0,24,'9024','Kuliah','uji']];S.hadir={...S.hadir,uji:['buka','']};absen();const b=q('#absen [data-p=tanya]');b?.click();const r=!!b&&!!q('#absen [data-p=ya]')&&q('#txt').value==='jangan ilang';q('#absen [data-p=batal]')?.click();D[0][3]=h;S.hadir={};drawDay();return r&&!q('#absen').innerText") == "1")
+        cek("Esc: isian nggak ilang", await js("dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));return open>=0") == "1")
+        cek("Esc: ketutup, jadwal balik", await js("\(lebar);F.text=F.asli;esc();return open<0&&await W8(()=>lb()===316&&!tutup())") == "1", await js("\(lebar);return open+' '+lb()+' '+tutup()"))
+        await klik("[data-h=buka]"); _ = await js("return await W8(()=>q('.lm'))")
         let k = await js("return [...document.querySelectorAll('#task :is(.n,.s,.lnk,.btn,.bk,.back)')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.className+':'+e.innerText?.slice(0,40)+' '+e.scrollWidth+'>'+e.clientWidth).join('; ')")
         cek("teks nggak kepotong", k == "", k)
         await klik(".btn[data-h=semua]")

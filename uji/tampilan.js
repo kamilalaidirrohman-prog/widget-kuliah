@@ -21,4 +21,4 @@ terima({...isiUji,kelas:[],masuk:false,bulan:[],waktu:0});terimaTugas({...U,pesa
 //---
 terima({...isiUji,pesan:'dataInduk',gagal:[kunci(tgl(0))]});terimaTugas({...stU,gagal:['Pengantar Rekayasa dan Desain','Fisika Dasar IIA']});return ukur();
 //---
-terimaTugas(stU);terima(isiUji);const r=x=>x.getBoundingClientRect().right;return [r(q('#days')),r(q('#task .d')),r(q('.pile')),await ukur()].join(' ');
+terimaTugas(stU);terima(isiUji);const r=x=>x.getBoundingClientRect().right;return [r(q('#days')),r(q('#task .t')),r(q('.pile')),await ukur()].join(' ');

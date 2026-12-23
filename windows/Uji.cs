@@ -109,10 +109,14 @@ namespace WidgetKuliah
             await Gerak(await Titik("[data-d=\"5\"]"));
             Pastiin("kursor nyorot walau nggak aktif", await Js("return W8(()=>document.querySelector('[data-d=\"5\"]').classList.contains('sorot'))") == "true");
             await Gerak(await Titik("#task .t"));
-            Pastiin("kursor di tugas: deadline lengkap", await Js("const o=s=>+getComputedStyle(document.querySelector('#task .t '+s)).opacity;return W8(()=>o('.dl')===1&&o('.hm')===1&&o('.mk')===0)") == "true");
+            Pastiin("kursor di tugas: jam jadi sisa waktu", await Js("const g=s=>getComputedStyle(document.querySelector('#task .t '+s));return W8(()=>+g('.pa').opacity===1&&g('.rl span').transform.endsWith('-18)')&&+g('.b2 .s').opacity===1)") == "true", await Js("return document.querySelector('#task .t').innerText"));
             Layar("layar-kursor");
             await Gerak(new Point(5, 5));
             Pastiin("kursor pergi", await Js("return W8(()=>!document.querySelector('.sorot'))") == "true");
+            await Klik(await Titik("[data-t=\"0\"]"));
+            Pastiin("tugas dibuka: melebar nutupin jadwal", await Js("return W8(()=>Math.round(document.querySelector('#kt').getBoundingClientRect().width)===639&&getComputedStyle(document.querySelector('#ks')).visibility==='hidden')") == "true");
+            Layar("layar-melebar");
+            Pastiin("Esc: ketutup, jadwal balik", await Js("dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));return W8(()=>open<0&&Math.round(document.querySelector('#kt').getBoundingClientRect().width)===316&&getComputedStyle(document.querySelector('#ks')).visibility==='visible')") == "true");
 
             // klik beneran, terus tetap di belakang
             await Klik(await Titik("[data-d=\"3\"]"));
