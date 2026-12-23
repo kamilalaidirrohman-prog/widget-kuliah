@@ -256,7 +256,7 @@ extension App {
             await buka(1); await taruh(berkas("Laporan.pdf")); await tulis("Terlampir"); _ = await edu("/_gagal/tandatangan"); await kirim(); f = await formulir(); var t = await terkumpul(1); cek("tautan file berubah tiap dibaca: tetap dikenali", t && f.contains("Terkumpul"), f); _ = await edu("/_gagal/")
             // ternyata udah terkumpul dari tempat lain, pakai file lain
             await siap(); await buka(2); await taruh(berkas("Versi baru.pdf")); await tulis("Terlampir"); _ = await edu("/_serah/2"); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk()
-            cek("udah terkumpul pakai file lain: dibilang file ini nggak dikirim", f.contains("nggak ikut dikirim") && l.isEmpty, f); await gambar("kumpul-keduluan", out)
+            cek("udah terkumpul pakai file lain: dibilang file ini nggak dikirim", f.contains("nggak ikut dikirim") && l.isEmpty, f); await gambar("kumpul-keduluan", out); await pas("keduluan")
             // server mati persis setelah drafnya kesimpen, terus dicoba lagi
             await buka(5); await taruh(berkas("Telat.zip")); await tulis("Maaf telat"); _ = await edu("/_gagal/hilang2"); await kirim(); _ = await edu("/_gagal/"); _ = await edu("/_mode/biasa"); await siap()
             await kirim(); f = await formulir(); j = await jawab(5); cek("dicoba lagi setelah putus: file-nya nggak dobel", ya(j.first?["is_sent"]) == true && (j.first?["files"] as? [Any])?.count == 1, "\((j.first?["files"] as? [Any])?.count ?? -1) file, \(f)")

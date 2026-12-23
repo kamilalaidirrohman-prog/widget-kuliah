@@ -15,7 +15,7 @@ namespace WidgetKuliah
     /// Teks null: teks draf di Edunex nggak lu ubah. Lepas: file draf lama (urutan ke-) yang nggak dibawa. Tanda: draf yang lu lihat pas ngisi.
     sealed class Kiriman { public int Id; public string Teks, Berkas, Tanda = ""; public int[] Lepas = new int[0]; }
     sealed class HasilKirim { public string hasil, pesan; }
-    /// gagal (nggak ada yang kesimpen), draf (kesimpen, belum terkumpul), atau ragu (nggak ketahuan).
+    /// gagal (nggak ada yang kesimpen), draf (kesimpen, belum terkumpul), ragu (nggak ketahuan), atau cek (udah terkumpul, tapi ada yang perlu dilihat).
     sealed class Batal : Exception { public readonly string Hasil; public Batal(string pesan, string hasil = "gagal") : base(pesan) { Hasil = hasil; } }
 
     sealed partial class Edunex
@@ -31,7 +31,7 @@ namespace WidgetKuliah
         string pengirim;                         // akun yang ngumpulin
         [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
 
-        /// hasil: beres, gagal, draf, ragu. Dipanggil lagi setelah gagal aman: selalu mulai dari baca keadaan di Edunex.
+        /// hasil: beres, gagal, draf, ragu, cek. Dipanggil lagi setelah gagal aman: selalu mulai dari baca keadaan di Edunex.
         public async Task<HasilKirim> Kumpulin(Kiriman k, Action<int> maju)
         {
             var t = Daftar.tugas.FirstOrDefault(x => x.id == k.Id);
@@ -68,7 +68,7 @@ namespace WidgetKuliah
             {
                 Beres(t.id, j);
                 if (k.Berkas != null ? Berkas(j).Any(b => (b.Ambil("name") as string)?.Normalize() == Path.GetFileName(k.Berkas).Normalize()) : k.Teks == null || Html(k.Teks) == j.Ambil("answer") as string) return;
-                throw new Batal("Tugas ini ternyata udah terkumpul sebelumnya, jadi isian yang barusan nggak ikut dikirim. Cek yang terkumpul di Edunex.", "ragu");
+                throw new Batal("Tugas ini ternyata udah terkumpul sebelumnya, jadi isian yang barusan nggak ikut dikirim. Cek yang terkumpul di Edunex.", "cek");
             }
             if (new[] { a.Ambil("type"), a.Ambil("tasks_type") }.OfType<string>().Any(s => s != "" && !s.Equals("PERSONAL", StringComparison.OrdinalIgnoreCase))) throw new Batal("Ini tugas kelompok. Kumpulinnya lewat web Edunex.");
             var buka = a.Ambil("open_status") as string;
@@ -104,7 +104,7 @@ namespace WidgetKuliah
             try { ulang = (await Mentah(t)).j; } catch (Exception e) when (e is Galat || e is Batal) { throw new Batal("Udah dikirim, tapi Edunex nggak ngerespons pas dicek ulang. Pastiin di Edunex dulu sebelum ngumpulin lagi.", "ragu"); }
             if (Ya(ulang.Ambil("is_sent")) != true) throw new Batal("File lu udah kesimpen jadi draf di Edunex, tapi belum terkumpul" + (kode2 < 400 ? "" : $" (kode {kode2})") + ". Coba lagi, atau kumpulin lewat webnya.", "draf");
             Beres(t.id, ulang);
-            if (!Alamat(Berkas(ulang)).SequenceEqual(Alamat(bawa))) throw new Batal("Tugasnya udah terkumpul, tapi file-nya nggak kelihatan di Edunex. Cek langsung di Edunex sekarang.", "ragu");
+            if (!Alamat(Berkas(ulang)).SequenceEqual(Alamat(bawa))) throw new Batal("Tugasnya udah terkumpul, tapi file-nya nggak kelihatan di Edunex. Cek langsung di Edunex sekarang.", "cek");
             try { await Tulis("DELETE", $"/blob-storage//task/{t.id}/export", null); } catch (Galat) { }   // website Edunex juga gini: zip "download semua jawaban" punya dosen dibikin ulang
         }
 

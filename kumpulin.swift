@@ -9,7 +9,7 @@ struct Kiriman {
     var berkas: URL?, lepas: [Int]      // lepas: file draf lama (urutan ke-) yang nggak dibawa
     var tanda: String                   // draf yang lu lihat pas ngisi; beda = udah diubah di tempat lain
 }
-/// hasil: gagal (nggak ada yang kesimpen), draf (kesimpen, belum terkumpul), atau ragu (nggak ketahuan).
+/// hasil: gagal (nggak ada yang kesimpen), draf (kesimpen, belum terkumpul), ragu (nggak ketahuan), atau cek (udah terkumpul, tapi ada yang perlu dilihat).
 struct Batal: Error { var hasil = "gagal"; var pesan: String }
 
 extension Edunex {
@@ -17,7 +17,7 @@ extension Edunex {
         "xls": "application/vnd.ms-excel", "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "ppt": "application/vnd.ms-powerpoint",
         "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation", "zip": "application/zip", "rar": "application/vnd.rar", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png"]
 
-    /// (hasil, pesan). hasil: beres, gagal, draf, ragu. Dipanggil lagi setelah gagal aman: selalu mulai dari baca keadaan di Edunex.
+    /// (hasil, pesan). hasil: beres, gagal, draf, ragu, cek. Dipanggil lagi setelah gagal aman: selalu mulai dari baca keadaan di Edunex.
     func kumpulin(_ k: Kiriman, _ maju: @escaping @MainActor (Int) -> Void) async -> (String, String) {
         guard !ngirim, let token = akun?.cookie, let t = daftar.tugas.first(where: { $0.id == k.id }) else { return ("gagal", "Belum ada yang dikirim. Login ke Edunex dulu, terus coba lagi.") }
         lagi = (k.id, token); defer { lagi = nil }
@@ -46,7 +46,7 @@ extension Edunex {
             let nama = try Edunex.berkas(j).compactMap { ($0["name"] as? String)?.precomposedStringWithCanonicalMapping }
             let sama = k.berkas.map { nama.contains($0.lastPathComponent.precomposedStringWithCanonicalMapping) } ?? (k.teks == nil || k.teks.map(Edunex.html) == j["answer"] as? String)
             if sama { return }
-            throw Batal(hasil: "ragu", pesan: "Tugas ini ternyata udah terkumpul sebelumnya, jadi isian yang barusan nggak ikut dikirim. Cek yang terkumpul di Edunex.")
+            throw Batal(hasil: "cek", pesan: "Tugas ini ternyata udah terkumpul sebelumnya, jadi isian yang barusan nggak ikut dikirim. Cek yang terkumpul di Edunex.")
         }
         let buka = a["open_status"] as? String
         if [a["type"], a["tasks_type"]].contains(where: { !(($0 as? String) ?? "").isEmpty && ($0 as? String)?.uppercased() != "PERSONAL" }) { throw Batal(pesan: "Ini tugas kelompok. Kumpulinnya lewat web Edunex.") }
@@ -83,7 +83,7 @@ extension Edunex {
         do { ulang = try await mentah(t).1 } catch { throw Batal(hasil: "ragu", pesan: "Udah dikirim, tapi Edunex nggak ngerespons pas dicek ulang. Pastiin di Edunex dulu sebelum ngumpulin lagi.") }
         guard ya(ulang?["is_sent"]) == true else { throw Batal(hasil: "draf", pesan: "File lu udah kesimpen jadi draf di Edunex, tapi belum terkumpul\(kode < 400 ? "" : " (kode \(kode))"). Coba lagi, atau kumpulin lewat webnya.") }
         if let ulang { beres(t.id, ulang) }
-        guard try Edunex.alamat(Edunex.berkas(ulang)) == Edunex.alamat(bawa) else { throw Batal(hasil: "ragu", pesan: "Tugasnya udah terkumpul, tapi file-nya nggak kelihatan di Edunex. Cek langsung di Edunex sekarang.") }
+        guard try Edunex.alamat(Edunex.berkas(ulang)) == Edunex.alamat(bawa) else { throw Batal(hasil: "cek", pesan: "Tugasnya udah terkumpul, tapi file-nya nggak kelihatan di Edunex. Cek langsung di Edunex sekarang.") }
         _ = try? await tulis("DELETE", "/blob-storage//task/\(t.id)/export", nil)   // website Edunex juga gini: zip "download semua jawaban" punya dosen dibikin ulang
     }
 
