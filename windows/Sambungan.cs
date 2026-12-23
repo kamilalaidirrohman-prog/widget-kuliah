@@ -71,7 +71,7 @@ namespace WidgetKuliah
                     }
                 }
             }
-            catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is IOException) { throw new Galat("offline"); }
+            catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is IOException || e is InvalidOperationException || e is UriFormatException) { throw new Galat("offline"); }
             finally { terakhir = DateTime.UtcNow; }
         }
 
@@ -89,7 +89,7 @@ namespace WidgetKuliah
         {
             var b = new byte[81920]; long udah = 0; var lapor = -1; int n;
             using (var f = Edunex.Buka(berkas))
-                while ((n = await f.ReadAsync(b, 0, b.Length)) > 0)
+                while (udah < besar && (n = await f.ReadAsync(b, 0, (int)Math.Min(b.Length, besar - udah))) > 0)   // file yang nambah di tengah jalan nggak bikin kirimannya rusak
                 {
                     await ke.WriteAsync(b, 0, n); udah += n;
                     var p = (int)(udah * 100 / besar);

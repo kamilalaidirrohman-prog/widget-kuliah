@@ -30,7 +30,8 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
     /// Tugas telat lama yang dihapus dari widget. Cuma catatan di Mac ini, di Edunex nggak ada yang berubah.
     var dibuang: [Int] = Simpanan.baca("dibuang") ?? [] { didSet { Simpanan.tulis(dibuang, "dibuang") } }
     private(set) var pesan = "", sibuk = false, dicek: Date?
-    var ngirim = false   // lagi ngumpulin: daftarnya jangan diperbarui di tengah
+    var lagi: (id: Int, token: String)?   // tugas yang lagi dikumpulin, dan akun yang ngumpulin
+    var ngirim: Bool { lagi != nil }     // daftarnya jangan diperbarui di tengah
     var berikutnya = Date.distantPast
 
     init() {
@@ -53,7 +54,7 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
         Task { await cek() }
     }
 
-    private func simpan(_ d: DaftarTugas) {
+    func simpan(_ d: DaftarTugas) {
         daftar = d
         if d.waktu == .distantPast { Simpanan.hapus("tugas") } else { Simpanan.tulis(d, "tugas") }
     }
@@ -119,7 +120,7 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
     }
 
     func ambil(_ jalur: String, _ tanya: [String: String] = [:]) async throws -> Any {
-        guard let token = akun?.cookie else { throw Galat.habis }
+        guard let token = akun?.cookie, lagi == nil || lagi?.token == token else { throw Galat.habis }   // ganti akun di tengah: berhenti
         let huruf = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._"))
         let t = tanya.sorted { $0.key < $1.key }.map { "\($0.key.addingPercentEncoding(withAllowedCharacters: huruf)!)=\($0.value)" }.joined(separator: "&")
         let (d, h) = try await sambungan.ambil(URL(string: Edunex.api + jalur + (t.isEmpty ? "" : "?" + t))!, ["Authorization": "Bearer " + token, "Accept": "application/json"])

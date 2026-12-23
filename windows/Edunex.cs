@@ -42,7 +42,7 @@ namespace WidgetKuliah
         double dicek;
         public DateTime Berikutnya = DateTime.MinValue;
 
-        public Edunex() { if (Akun != null && Daftar.waktu > 0) Berikutnya = Json.DariMs(Daftar.waktu) + Ulang; }
+        public Edunex() { if (Daftar.tugas == null || Daftar.gagal == null) Daftar = new DaftarTugas(); if (Akun != null && Daftar.waktu > 0) Berikutnya = Json.DariMs(Daftar.waktu) + Ulang; }
 
         public async Task Masuk(string token)
         {
@@ -137,6 +137,7 @@ namespace WidgetKuliah
         async Task<object> Ambil(string jalur)
         {
             var token = Akun?.cookie ?? throw new Galat("habis");
+            if (Ngirim && token != pengirim) throw new Galat("habis");   // ganti akun di tengah: berhenti
             var j = await Sambungan.Ambil(Api + jalur, "Authorization", "Bearer " + token, "Accept", "application/json");
             if (j.Kode == 401 && jalur != "/login/me") { await Ambil("/login/me"); throw new Galat("berubah", jalur + " ditolak"); }   // cuma /login/me yang mutusin sesinya habis
             Periksa(j, jalur);
@@ -177,7 +178,7 @@ namespace WidgetKuliah
                     tutup = buka == "overdue", telat = Ya(a.Ambil("is_lateable")) ?? false,
                     kelompok = new[] { a.Ambil("type"), a.Ambil("tasks_type") }.OfType<string>().Any(s => s != "" && !s.Equals("PERSONAL", StringComparison.OrdinalIgnoreCase)),
                     jawaban = milik == null ? null : isi.Length > 20000 ? isi.Substring(0, 20000) : isi, tanda = Tanda(milik), wajib = Ya(a.Ambil("file_required")) ?? true,
-                    berkas = Berkas(milik).Select(b => b.Ambil("name") as string ?? b.Ambil("file_name") as string ?? "File").ToArray()
+                    berkas = NamaBerkas(milik)
                 };
             }).ToList();
         }

@@ -19,7 +19,7 @@ function Mulai($nama, $env2) {
   $env2.Keys | ForEach-Object { Remove-Item "env:$_" }; $p
 }
 function Selesai($nama, $p) {
-  if (-not $p.WaitForExit(90000)) {
+  if (-not $p.WaitForExit(150000)) {
     "GAGAL macet" | Add-Content "$H\$nama\log.txt"
     & "$PSScriptRoot\keadaan.ps1" "$H\$nama\macet.png" $p.Id | Out-String | Tee-Object "$H\$nama\macet.txt" | Write-Host
     $p.Kill()
@@ -31,10 +31,13 @@ function Selesai($nama, $p) {
 & "$PSScriptRoot\keadaan.ps1" "$H\sebelum.png" 0 | Write-Host
 try {
   $six = Tiruan six @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $edu = Tiruan edu @("`"$U\edupalsu.py`""); $h1 = Tiruan hadir1 @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $h2 = Tiruan hadir2 @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $kum = Tiruan kumpul @("`"$U\edupalsu.py`"")
+  $h3 = Tiruan hadir3 @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $h4 = Tiruan hadir4 @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $kum2 = Tiruan kumpul2 @("`"$U\edupalsu.py`""); $ks = Tiruan kacau-six @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $ke = Tiruan kacau-edu @("`"$U\edupalsu.py`"")
   $ok = Selesai tampil (Mulai tampil @{ UJI_DPI = $Skala })   # megang kursor, jadi sendirian
   if (-not $Skala) {
   $a = Mulai six @{ UJI_SIX = $six }; $b = Mulai edu @{ UJI_EDU = $edu }; $c = Mulai hadir1 @{ UJI_SIX = $h1 }; $d = Mulai hadir2 @{ UJI_SIX = $h2 }; $e = Mulai kumpul @{ UJI_EDU = $kum }
   $ok = (Selesai six $a) -and $ok; $ok = (Selesai edu $b) -and $ok; $ok = (Selesai hadir1 $c) -and $ok; $ok = (Selesai hadir2 $d) -and $ok; $ok = (Selesai kumpul $e) -and $ok
+  $a = Mulai hadir3 @{ UJI_SIX = $h3 }; $b = Mulai hadir4 @{ UJI_SIX = $h4 }; $c = Mulai kumpul2 @{ UJI_EDU = $kum2 }; $d = Mulai kacau @{ UJI_SIX = $ks; UJI_EDU = $ke }
+  $ok = (Selesai hadir3 $a) -and $ok; $ok = (Selesai hadir4 $b) -and $ok; $ok = (Selesai kumpul2 $c) -and $ok; $ok = (Selesai kacau $d) -and $ok
   }
 } finally { $srv | Stop-Process -Force -ErrorAction SilentlyContinue }
 if (-not $ok) { Write-Host 'ADA YANG GAGAL'; exit 1 }

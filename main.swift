@@ -165,12 +165,14 @@ final class Web: WKWebView {
 
     /// Dari tombol "Ya, kumpulin" di halaman.
     func kumpulin(_ i: [String: Any]) async {
-        guard !edunex.ngirim, let id = i["id"] as? Int, let lepas = i["lepas"] as? [Int], let tanda = i["tanda"] as? String else { return }
+        guard let id = i["id"] as? Int, let lepas = i["lepas"] as? [Int], let tanda = i["tanda"] as? String, edunex.lagi?.id != id else { return }
         func lapor(_ x: [String: Any]) { web.evaluateJavaScript("window.hasilKumpul&&hasilKumpul(\(String(decoding: (try? JSONSerialization.data(withJSONObject: x.merging(["id": id]) { a, _ in a })) ?? Data("{}".utf8), as: UTF8.self)))") }
+        guard !edunex.ngirim else { return lapor(["hasil": "gagal", "pesan": "Tugas lain lagi dikumpulin. Tunggu sampai beres, terus coba lagi."]) }
         var berkas: URL?
         if let n = i["nama"] as? String {   // file yang sama persis kayak yang kelihatan di layar
             berkas = web.berkas[Web.kunci(n)]
-            guard let u = berkas, (try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) == i["ukuran"] as? Int else { return lapor(["hasil": "gagal", "pesan": "File-nya berubah atau nggak bisa dibaca. Klik kotaknya, terus pilih lagi."]) }
+            guard let u = berkas, let v = try? URL(fileURLWithPath: u.path).resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]), let ukuran = i["ukuran"] as? Int, v.fileSize == ukuran,
+                  let m = v.contentModificationDate, let diubah = i["diubah"] as? Double, abs(m.timeIntervalSince1970 * 1000 - diubah) < 2000 else { return lapor(["hasil": "gagal", "pesan": "File-nya berubah atau nggak bisa dibaca. Klik kotaknya, terus pilih lagi."]) }
         }
         let (hasil, pesan) = await edunex.kumpulin(Kiriman(id: id, teks: i["teks"] as? String, berkas: berkas, lepas: lepas, tanda: tanda)) { lapor(["persen": $0]) }
         lapor(["hasil": hasil, "pesan": pesan])
@@ -263,7 +265,7 @@ final class Web: WKWebView {
         case "cekEdunex": perbaruiTugas()
         case "buang": if let i = b["isi"] as? [Int] { edunex.dibuang = i; kirimTugas() }
         case "tandai": if let i = b["isi"] as? String { Task { await six.tandai(i) } }
-        case "bukaKelas": if let i = b["isi"] as? String { Task { await six.bukaKelas(i) } }
+        case "bukaKelas": if let i = b["isi"] as? String { Task { if await !six.bukaKelas(i) { NSWorkspace.shared.open(URL(string: "https://six.itb.ac.id/home")!) } } }
         case "kumpulin": if let i = b["isi"] as? [String: Any] { Task { await kumpulin(i) } }
         case "six": NSWorkspace.shared.open(URL(string: "https://six.itb.ac.id/home")!)
         case "edunex": NSWorkspace.shared.open(URL(string: "https://edunex.itb.ac.id")!)

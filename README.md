@@ -33,7 +33,8 @@ Pencet cuma kalau lu beneran ada di kelasnya.
 Yang dikirim cuma file dan teks yang kelihatan di layar, setelah lu klik **Ya, kumpulin**. Habis itu widget baca ulang tugasnya di Edunex, dan baru bilang terkumpul kalau di sana emang udah terkumpul. Kalau putus di tengah jalan, dikasih tahu sampai mana: belum ada yang dikirim, baru jadi draf, atau perlu lu cek sendiri.
 
 - Jenis file: PDF, Word, Excel, PowerPoint, ZIP, RAR, JPG, PNG. Paling besar 100 MB.
-- Teks jawaban wajib diisi, ngikutin aturan Edunex.
+- Satu file sekali kumpul. Kalau lebih, jadiin ZIP dulu.
+- Teks jawaban wajib diisi, ngikutin aturan Edunex. Kalau draf lu di Edunex ada gambar, tabel, atau tautannya, teksnya dikirim utuh dan cuma bisa diubah di web Edunex.
 - Setelah terkumpul, nggak bisa diganti dari widget.
 - Tugas kelompok tetap lewat web Edunex.
 
@@ -101,7 +102,7 @@ Siapa pun yang bisa pakai akun Mac atau Windows lu juga bisa lihat isi widgetnya
 | "SIX minta lu ngisi Pengkinian Data Induk dulu" | Isi dulu di website SIX, terus klik kanan dan pilih **Perbarui jadwal sekarang**. |
 | "Halaman SIX berubah" atau "Data Edunex berubah" | Website-nya diubah dan widget belum ngikutin. Laporin lewat Issues. |
 | Tombol **Tandai hadir** nggak muncul | Berarti di SIX juga belum nyala, atau kelasnya nggak punya tombol. Tunggu paling lama 2 menit, terus cek di SIX. |
-| "Hitungan hadir lu di SIX belum nambah" | Tombolnya udah dipencet, tapi SIX belum nyatet. Klik **Cek di SIX** dan pastiin sendiri. |
+| "Hitungan hadir lu di SIX belum nambah" | SIX belum nyatet kehadiran lu. Klik **Cek di SIX** dan pastiin sendiri. Widget ngecek lagi tiap 15 menit sampai harinya ganti. |
 | Jadwal kosong padahal ada kelas | Cek dulu di SIX. Kalau di sana ada, laporin lewat Issues. |
 
 Pas ngelapor, tulis versi macOS atau Windows dan jenis laptop lu. **Jangan kirim NIM, password, atau screenshot yang ada data pribadinya.** Halaman Issues bisa dilihat semua orang.

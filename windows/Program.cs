@@ -33,13 +33,24 @@ namespace WidgetKuliah
 #endif
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
 #if UJI
             Application.ThreadException += (_, e) => { System.IO.File.AppendAllText(System.IO.Path.Combine(Environment.GetEnvironmentVariable("UJI_OUT"), "meledak.txt"), e.Exception.ToString()); Environment.Exit(1); };
+#else
+            Application.ThreadException += (_, e) => Catat(e.Exception);   // satu yang gagal jangan bikin widgetnya mati atau munculin kotak galat
 #endif
             Application.Run(new Widget());
             GC.KeepAlive(satu);
         }
 
+        /// Galat yang nggak kepikiran: dicatat di folder data widget, cuma yang terakhir.
+        public static void Catat(Exception e)
+        {
+#if UJI
+            File.AppendAllText(Path.Combine(Environment.GetEnvironmentVariable("UJI_OUT"), "meledak.txt"), e.ToString());
+#endif
+            try { File.WriteAllText(Path.Combine(Simpanan.Folder, "galat.txt"), DateTime.Now + "\r\n" + e); } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { }
+        }
         public static void BukaUlang() { satu?.Dispose(); satu = null; Process.Start(Application.ExecutablePath); Application.Exit(); }
     }
 
@@ -154,7 +165,7 @@ namespace WidgetKuliah
                 case "cekEdunex": Jalan(edunex.Perbarui()); break;
                 case "buang": edunex.Dibuang = Json.Baca<int[]>(Json.Tulis(p.isi)); KirimTugas(); break;
                 case "tandai": if (p.isi is string kelas) Jalan(six.Tandai(kelas)); break;
-                case "bukaKelas": if (p.isi is string kelas2) Jalan(six.BukaKelas(kelas2)); break;
+                case "bukaKelas": if (p.isi is string kelas2) Jalan(BukaKelas(kelas2)); break;
                 case "kumpulin": if (p.isi is Dictionary<string, object> i) Jalan(Kumpulin(i, berkas)); break;
                 case "six": BukaAlamat("https://six.itb.ac.id/home"); break;
                 case "edunex": BukaAlamat("https://edunex.itb.ac.id"); break;
@@ -164,12 +175,13 @@ namespace WidgetKuliah
         /// Dari tombol "Ya, kumpulin" di halaman.
         async Task Kumpulin(Dictionary<string, object> i, string berkas)
         {
-            if (edunex.Ngirim || !(i.Ambil("id") is int id) || !(i.Ambil("tanda") is string tanda)) return;
+            if (!(i.Ambil("id") is int id) || !(i.Ambil("tanda") is string tanda) || edunex.Lagi == id) return;
             void Lapor(object x) => Kirim("window.hasilKumpul&&hasilKumpul(" + Json.Tulis(x) + ")");
+            if (edunex.Ngirim) { Lapor(new { id, hasil = "gagal", pesan = "Tugas lain lagi dikumpulin. Tunggu sampai beres, terus coba lagi." }); return; }
             if (i.Ambil("nama") is string nama)   // file yang sama persis kayak yang kelihatan di layar
             {
                 var f = string.IsNullOrEmpty(berkas) ? null : new FileInfo(berkas);
-                if (f == null || !f.Exists || f.Name.Normalize() != nama.Normalize() || f.Length != Convert.ToInt64(i.Ambil("ukuran"))) { Lapor(new { id, hasil = "gagal", pesan = "File-nya berubah atau nggak bisa dibaca. Klik kotaknya, terus pilih lagi." }); return; }
+                if (f == null || !f.Exists || f.Name.Normalize() != nama.Normalize() || f.Length != Convert.ToInt64(i.Ambil("ukuran")) || Math.Abs(f.LastWriteTimeUtc.Ms() - Convert.ToDouble(i.Ambil("diubah"))) > 2000) { Lapor(new { id, hasil = "gagal", pesan = "File-nya berubah atau nggak bisa dibaca. Klik kotaknya, terus pilih lagi." }); return; }
             }
             else berkas = null;
             var h = await edunex.Kumpulin(new Kiriman { Id = id, Teks = i.Ambil("teks") as string, Berkas = berkas, Lepas = Json.Baca<int[]>(Json.Tulis(i.Ambil("lepas"))) ?? new int[0], Tanda = tanda }, n => Lapor(new { id, persen = n }));
@@ -177,6 +189,7 @@ namespace WidgetKuliah
             await edunex.Perbarui();
         }
 
+        async Task BukaKelas(string id) { if (!await six.BukaKelas(id)) BukaAlamat("https://six.itb.ac.id/home"); }
         static async void Jalan(Task t) => await t;
         static void BukaAlamat(string u) { try { Process.Start(new ProcessStartInfo(u) { UseShellExecute = true }); } catch (Win32Exception) { } }
         void Cek() { Jalan(CekSix()); Jalan(edunex.Cek()); }

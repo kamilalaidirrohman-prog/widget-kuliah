@@ -5,14 +5,18 @@ import WebKit
 // Isi kirimannya nggak ditiru: belum pernah ada yang ngerekam, dan kalau SIX ngubahnya, ini tetap ikut.
 
 /// Keadaan tombol hadir satu kelas. keadaan: buka, kirim, ragu (udah dipencet, belum kehitung), beres, tutup.
-struct Hadir: Codable { var keadaan = "", catatan = "", dipencet = false, dasar: Int?, dicek = Date.distantPast }
+struct Hadir: Codable {
+    var keadaan = "", catatan = "", dipencet = false, dasar: Int?, dicek = Date.distantPast
+    /// Tombolnya masih nyala di SIX, berarti belum kecatet. Kalau kelasnya udah lewat, yang ragu tetap ragu.
+    mutating func nyala(_ jalan: Bool) { if jalan || keadaan != "ragu" { keadaan = "buka"; dipencet = false } }
+}
 
 @MainActor final class JendelaSix: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
     private(set) var jendela: NSWindow?
     private(set) var web: WKWebView?
-    private var pindah = 0
-    /// true: ada halaman lain yang kebuka setelah kelasnya, berarti ada yang dikirim.
-    var ditutup: (Bool) -> Void = { _ in }
+    private var pindah = 0, ditanya = false
+    /// Jendela yang kelihatan baru aja ditutup.
+    var ditutup: () -> Void = {}
     /// SIX nanya atau ngabarin sesuatu: lu yang jawab.
     var tanya: (String, Bool) -> Bool = { teks, pilih in
         let a = NSAlert(); a.messageText = "Pesan dari SIX"; a.informativeText = teks
@@ -20,8 +24,9 @@ struct Hadir: Codable { var keadaan = "", catatan = "", dipencet = false, dasar:
         NSApp.activate(ignoringOtherApps: true)
         return a.runModal() == .alertFirstButtonReturn
     }
-    private static let cari = "const b=[...document.querySelectorAll('button,a,input[type=submit],input[type=button]')].find(x=>/^(tandai hadir|mark (as )?(present|attendance))$/i.test(((x.tagName==='INPUT'?x.value:x.textContent)||'').replace(/\\s+/g,' ').trim())&&!x.matches('[disabled],.disabled,[aria-disabled=true]'));"
+    private static let cari = "const b=[...document.querySelectorAll('button,a,input[type=submit],input[type=button]')].find(x=>/^(tandai hadir|mark (as )?(present|attendance))$/i.test(((x.tagName==='INPUT'?x.value:x.textContent)||'').replace(/\\s+/g,' ').trim())&&!x.matches('[disabled],.disabled,[aria-disabled=true],[data-lama]'));"
 
+    // data-lama: tombol yang udah ada sebelum kelasnya diklik, berarti bukan punya kelas ini.
     /// Buka jadwal SIX terus klik kelasnya, sama kayak lu ngeklik sendiri. false: kelasnya nggak ketemu.
     @discardableResult func buka(_ alamat: URL, _ cookie: String, _ id: String, _ judul: String, kelihatan: Bool) async -> Bool {
         tutup()
@@ -37,7 +42,7 @@ struct Hadir: Codable { var keadaan = "", catatan = "", dipencet = false, dasar:
         guard k.count == 2, let kuki = HTTPCookie(properties: [.name: k[0], .value: k[1], .domain: alamat.host!, .path: "/", .secure: alamat.scheme == "https" ? "TRUE" : ""].filter { "\($0.value)" != "" }) else { return false }
         await c.websiteDataStore.httpCookieStore.setCookie(kuki)
         w.load(URLRequest(url: alamat))
-        return await sampai(20) { await self.js("const l=document.querySelector('a.linkpertemuan[data-url*=\"/pertemuan/'+id+'/\"]');if(document.readyState!=='complete'||!l)return false;l.scrollIntoView({block:'center'});l.click();return true", ["id": id]) }
+        return await sampai(20) { await self.js("const l=document.querySelector('a.linkpertemuan[data-url*=\"/pertemuan/'+id+'/\"]');if(document.readyState!=='complete'||!l)return false;document.querySelectorAll('button,a,input').forEach(x=>x.dataset.lama=1);l.scrollIntoView({block:'center'});l.click();return true", ["id": id]) }
     }
 
     /// true: tombol SIX-nya beneran kepencet, sekali. Kecatet atau nggaknya dibaca ulang dari SIX sama yang manggil.
@@ -58,8 +63,9 @@ struct Hadir: Codable { var keadaan = "", catatan = "", dipencet = false, dasar:
         return (try? await w.callAsyncJavaScript(s, arguments: a, in: nil, contentWorld: .defaultClient)) as? Bool ?? false
     }
     private func sampai(_ detik: Double, _ f: () async -> Bool) async -> Bool {
-        let w = web, a = Date()
+        let w = web; var a = Date()
         while web != nil, web === w, Date().timeIntervalSince(a) < detik {
+            if ditanya { a = Date() }   // SIX lagi nanya ke lu: nunggunya nggak dihitung
             if await f() { return true }
             try? await Task.sleep(nanoseconds: 150_000_000)
         }
@@ -70,7 +76,7 @@ struct Hadir: Codable { var keadaan = "", catatan = "", dipencet = false, dasar:
         let kelihatan = jendela?.isVisible == true
         web?.stopLoading(); web?.navigationDelegate = nil; web?.uiDelegate = nil
         web = nil; jendela = nil
-        if kelihatan { ditutup(pindah > 1) }
+        if kelihatan { ditutup() }
     }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { pindah += 1 }
     // Cuma SIX, dan login Microsoft kalau sesinya habis.
@@ -78,8 +84,8 @@ struct Hadir: Codable { var keadaan = "", catatan = "", dipencet = false, dasar:
         let u = a.request.url
         decisionHandler(u?.absoluteString.hasPrefix(Six.asal + "/") == true || (u?.scheme == "https" && u?.host == "login.microsoftonline.com") || u?.absoluteString == "about:blank" ? .allow : .cancel)
     }
-    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage m: String, initiatedByFrame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable () -> Void) { _ = tanya(m, false); completionHandler() }
-    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable (Bool) -> Void) { completionHandler(tanya(m, true)) }
+    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage m: String, initiatedByFrame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable () -> Void) { ditanya = true; _ = tanya(m, false); ditanya = false; completionHandler() }
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable (Bool) -> Void) { ditanya = true; let ya = tanya(m, true); ditanya = false; completionHandler(ya && w === web) }
 }
 
 extension Six {
@@ -89,20 +95,29 @@ extension Six {
         return kelasHariIni.filter { m >= $0.mulai - 5 && m <= $0.selesai + 10 }
     }
     private var kelasHariIni: [Kelas] {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
         let hari = String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
         return jadwal.kelas.filter { !$0.id.isEmpty && $0.tgl == hari }
     }
 
+    /// Ngubah catatan satu kelas, kalau masih ada: selama nunggu SIX, lu bisa aja keluar akun dan catatannya udah kehapus.
+    private func ubah(_ id: String, _ f: (inout Hadir) -> Void) { if var h = hadir[id] { f(&h); hadir[id] = h } }
+
     /// Dipanggil tiap menit. Di luar jam kelas nggak minta apa-apa; pas kelas, satu halaman kecil tiap 2 menit.
     func cekHadir() async {
-        guard let awal = akun, !ngurusHadir, !(pesan == "jeda" && Date() < berikutnya) else { return }
-        let ini = kelasHariIni.map(\.id)
-        for k in hadir.keys where !ini.contains(k) { hadir[k] = nil }   // punya kemarin
-        let perlu = lagiJalan.filter { hadir[$0.id]?.keadaan != "beres" && (hadir[$0.id]?.dicek ?? .distantPast) < Date() - 110 }
+        guard let awal = akun, !ngurusHadir else { return }
+        let ini = kelasHariIni, jalan = Set(lagiJalan.map(\.id))
+        for k in hadir.keys where !ini.contains(where: { $0.id == k }) { hadir[k] = nil }   // punya kemarin
+        for (k, h) in hadir where h.keadaan == "buka" && !jalan.contains(k) { ubah(k) { $0.keadaan = "tutup" }; kabar() }   // kelasnya udah lewat
+        if pesan == "jeda", Date() < berikutnya { return }
+        let perlu = ini.filter { k in
+            let h = hadir[k.id]
+            guard h?.keadaan != "beres", jalan.contains(k.id) || h?.keadaan == "ragu" else { return false }
+            return (h?.dicek ?? .distantPast) < Date() - (jalan.contains(k.id) ? 110 : 870)   // yang belum kehitung tetap dicek setelah kelas, tiap 15 menit
+        }
         guard !perlu.isEmpty else { return }
         ngurusHadir = true; defer { ngurusHadir = false; kabar() }
-        do { for k in perlu { hadir[k.id, default: Hadir()].dicek = Date(); try await lihat(k) } } catch { batal(error, awal) }
+        do { for k in perlu where akun?.cookie == awal.cookie { hadir[k.id, default: Hadir()].dicek = Date(); try await lihat(k) } } catch { batal(error, awal) }
     }
 
     /// Baca jendela kelasnya. Tombolnya ilang belum tentu kecatet: yang dipercaya cuma hitungan hadir yang nambah.
@@ -110,47 +125,54 @@ extension Six {
         let d = try await diri()
         let alamat = "/app/mahasiswa:\(d.nim)+\(d.term)/kelas/pertemuan/\(k.id)/mhs/\(d.sid)?returnTo=/app/mahasiswa:\(d.nim)%2B\(d.term)/kelas/jadwal/mahasiswa/\(d.sid)"
         let nyala = try await bacaan("hadir", alamat, "", jendela: true)["hadir"] as? String == "buka"
-        var h = hadir[k.id] ?? Hadir()
-        if nyala {
-            if h.dasar == nil { h.dasar = try await diri(segar: true).hitung[k.kode] }
-            h.keadaan = "buka"
-        } else if !h.keadaan.isEmpty {
-            let n = try await diri(segar: true).hitung[k.kode]
-            h.keadaan = n != nil && h.dasar != nil && n! > h.dasar! ? "beres" : h.dipencet ? "ragu" : "tutup"
+        guard let h = hadir[k.id], nyala ? h.dasar == nil : !h.keadaan.isEmpty else { return ubah(k.id) { if nyala { $0.nyala(lagiJalan.contains { $0.id == k.id }) } } }
+        let n = try await diri(segar: true).hitung[k.kode]
+        ubah(k.id) {
+            if nyala { $0.dasar = n; $0.nyala(true) }
+            else if let n, let dasar = $0.dasar, n > dasar { $0.keadaan = "beres" }
+            else { $0.keadaan = $0.dipencet ? "ragu" : "tutup" }
         }
-        hadir[k.id] = h
     }
 
     /// Cuma dari tombol di widget. Sekali pencet, sekali kirim: nggak pernah diulang sendiri.
     func tandai(_ id: String) async {
-        guard let awal = akun, !ngurusHadir, hadir[id]?.keadaan == "buka", let k = lagiJalan.first(where: { $0.id == id }) else { return kabar() }
-        ngurusHadir = true; hadir[id]!.keadaan = "kirim"; hadir[id]!.catatan = ""; kabar()
-        defer { ngurusHadir = false; kabar() }
+        guard nandain == nil else { return }
+        nandain = id; kabar()
+        defer { nandain = nil; kabar() }
+        while ngurusHadir { try? await Task.sleep(nanoseconds: 50_000_000) }   // lagi ngecek: tunggu, jangan dibuang pencetannya
+        guard let awal = akun, let h = hadir[id], h.keadaan == "buka", let k = lagiJalan.first(where: { $0.id == id }) else { return }
+        if pesan == "jeda", Date() < berikutnya { return ubah(id) { $0.catatan = "SIX lagi minta jeda. Belum ada yang dipencet, coba lagi nanti." } }
+        ngurusHadir = true; ubah(id) { $0.keadaan = "kirim"; $0.catatan = "" }
+        defer { ngurusHadir = false }
         do {
-            let d = try await diri()
-            hadir[id]!.dipencet = await jendela.pencet(alamatJadwal(d, k), awal.cookie, id, k.nama)
-            hadir[id]!.dicek = Date()
+            let d = try await diri(segar: true), n = d.hitung[k.kode]   // hitungan persis sebelum dipencet: tambahan dari pertemuan lain jangan dikira punya yang ini
+            guard akun?.cookie == awal.cookie else { return }
+            let kena = await jendela.pencet(alamatJadwal(d, k), awal.cookie, id, k.nama)
+            ubah(id) { $0.dipencet = kena; $0.dicek = Date(); if kena { $0.dasar = n } }
+            guard akun?.cookie == awal.cookie else { return }
             try await lihat(k)
-            if hadir[id]?.keadaan == "buka" { hadir[id]!.dipencet = false; hadir[id]!.catatan = "Belum berhasil. Pencet langsung di jendela SIX." }
+            ubah(id) { if $0.keadaan == "buka" { $0.catatan = "Belum berhasil. Pencet langsung di jendela SIX." } }
         } catch {
-            if hadir[id]?.keadaan == "kirim" {
-                hadir[id]!.keadaan = hadir[id]!.dipencet ? "ragu" : "buka"
-                if !hadir[id]!.dipencet { hadir[id]!.catatan = "Nggak bisa nyambung ke SIX. Belum ada yang dipencet." }
+            ubah(id) {
+                guard $0.keadaan == "kirim" else { return }
+                $0.keadaan = $0.dipencet ? "ragu" : "buka"
+                if !$0.dipencet { $0.catatan = "Nggak bisa nyambung ke SIX. Belum ada yang dipencet." }
             }
             batal(error, awal)
         }
     }
 
-    /// Jendela SIX yang kelihatan, udah login dan udah di kelasnya. Yang mencet lu sendiri.
-    func bukaKelas(_ id: String) async {
-        guard let a = akun, !ngurusHadir, let k = jadwal.kelas.first(where: { $0.id == id }), let d = try? await diri() else { return }
-        jendela.ditutup = { [weak self] ngirim in   // habis ditutup, langsung dicek
+    /// Jendela SIX yang kelihatan, udah login dan udah di kelasnya. Yang mencet lu sendiri. false: SIX-nya nggak bisa dibuka dari sini.
+    func bukaKelas(_ id: String) async -> Bool {
+        while ngurusHadir { try? await Task.sleep(nanoseconds: 50_000_000) }
+        guard let a = akun, let k = jadwal.kelas.first(where: { $0.id == id }), let d = try? await diri(), akun?.cookie == a.cookie else { return false }
+        jendela.ditutup = { [weak self] in   // habis ditutup, langsung dicek. Lu mencet atau nggak di situ, widget nggak tahu
             guard let self, self.hadir[id]?.keadaan != "beres" else { return }
-            if ngirim { self.hadir[id]?.dipencet = true }
-            self.hadir[id]?.dicek = .distantPast
+            self.ubah(id) { $0.dipencet = true; $0.dicek = .distantPast }
             Task { await self.cekHadir() }
         }
         await jendela.buka(alamatJadwal(d, k), a.cookie, id, k.nama, kelihatan: true)
+        return true
     }
 
     private func alamatJadwal(_ d: Diri, _ k: Kelas) -> URL {

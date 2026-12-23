@@ -23,7 +23,7 @@ struct Diri { var nim: String, sid: String, term: String, hitung: [String: Int] 
     private(set) var akun = Kunci.baca("six")
     let jendela = JendelaSix()
     var hadir: [String: Hadir] = Simpanan.baca("hadir") ?? [:] { didSet { Simpanan.tulis(hadir, "hadir") } }
-    var ngurusHadir = false
+    var ngurusHadir = false, nandain: String?   // nandain: kelas yang tombolnya baru lu pencet
     private var dikenal: Diri?
     private(set) var jadwal = Jadwal()
     private(set) var pesan = "", sibuk = false
@@ -32,7 +32,7 @@ struct Diri { var nim: String, sid: String, term: String, hitung: [String: Int] 
 
     init() {
         jadwal = Simpanan.baca("jadwal") ?? jadwal
-        for (k, h) in hadir where h.keadaan == "kirim" { hadir[k]!.keadaan = "ragu"; hadir[k]!.dipencet = true }   // aplikasinya ketutup pas lagi mencet
+        hadir = hadir.mapValues { var h = $0; if h.keadaan == "kirim" { h.keadaan = "ragu"; h.dipencet = true }; return h }   // aplikasinya ketutup pas lagi mencet
         if akun == nil, !jadwal.bulan.isEmpty { pesan = "habis" }
         if akun != nil { berikutnya = jadwal.waktu + Six.ulang }
     }
@@ -99,12 +99,14 @@ struct Diri { var nim: String, sid: String, term: String, hitung: [String: Int] 
 
     func diri(segar: Bool = false) async throws -> Diri {
         if !segar, let d = dikenal { return d }
+        let awal = akun?.cookie
         var n = akun?.nim ?? dikenal?.nim
         if n == nil { n = try await bacaan("home", "/home", "")["nim"] as? String }
         guard let nim = n else { throw Galat.berubah("home") }
         let s = try await bacaan("status", "/app/mahasiswa:\(nim)/statusmhs", nim)
         guard let sid = s["sid"] as? String, let term = s["term"] as? String else { throw Galat.berubah("status") }
         let d = Diri(nim: nim, sid: sid, term: term, hitung: s["hitung"] as? [String: Int] ?? [:])
+        guard awal == akun?.cookie else { throw Galat.habis }   // keburu keluar atau ganti akun
         dikenal = d
         return d
     }
@@ -159,6 +161,6 @@ struct Diri { var nim: String, sid: String, term: String, hitung: [String: Int] 
     /// Yang dikirim ke halaman widget: jadwal dan keadaannya, tanpa NIM dan tanpa kunci sesi.
     var isi: String {
         struct Isi: Encodable { let masuk: Bool, sibuk: Bool, pesan: String, waktu: Double, kelas: [Kelas], gagal: [String], bulan: [String], hadir: [String: [String]] }
-        return json(Isi(masuk: akun != nil, sibuk: sibuk, pesan: pesan, waktu: jadwal.waktu.ms, kelas: jadwal.kelas, gagal: jadwal.gagal, bulan: jadwal.bulan, hadir: hadir.mapValues { [$0.keadaan, $0.catatan] }))
+        return json(Isi(masuk: akun != nil, sibuk: sibuk, pesan: pesan, waktu: jadwal.waktu.ms, kelas: jadwal.kelas, gagal: jadwal.gagal, bulan: jadwal.bulan, hadir: Dictionary(uniqueKeysWithValues: hadir.map { ($0, [$0 == nandain && $1.keadaan == "buka" ? "kirim" : $1.keadaan, $1.catatan]) })))
     }
 }

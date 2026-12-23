@@ -25,14 +25,15 @@ namespace WidgetKuliah
 
         public Form Jendela { get; private set; }
         public WebView2 Web { get; private set; }
-        /// true: ada halaman lain yang kebuka setelah kelasnya, berarti ada yang dikirim.
-        public Action<bool> Ditutup = _ => { };
+        /// Jendela yang kelihatan baru aja ditutup.
+        public Action Ditutup = () => { };
         /// SIX nanya atau ngabarin sesuatu: lu yang jawab.
         public Func<string, bool, bool> Tanya = (teks, pilih) =>
             MessageBox.Show(teks, "Pesan dari SIX", pilih ? MessageBoxButtons.OKCancel : MessageBoxButtons.OK) == DialogResult.OK;
         readonly Func<CoreWebView2Environment> mesin;
-        int pindah; bool muat;
-        const string Cari = "const b=[...document.querySelectorAll('button,a,input[type=submit],input[type=button]')].find(x=>/^(tandai hadir|mark (as )?(present|attendance))$/i.test(((x.tagName==='INPUT'?x.value:x.textContent)||'').replace(/\\s+/g,' ').trim())&&!x.matches('[disabled],.disabled,[aria-disabled=true]'));";
+        int pindah; bool muat, ditanya;
+        // data-lama: tombol yang udah ada sebelum kelasnya diklik, berarti bukan punya kelas ini.
+        const string Cari = "const b=[...document.querySelectorAll('button,a,input[type=submit],input[type=button]')].find(x=>/^(tandai hadir|mark (as )?(present|attendance))$/i.test(((x.tagName==='INPUT'?x.value:x.textContent)||'').replace(/\\s+/g,' ').trim())&&!x.matches('[disabled],.disabled,[aria-disabled=true],[data-lama]'));";
 
         public JendelaSix(Func<CoreWebView2Environment> mesin) { this.mesin = mesin; }
 
@@ -53,9 +54,8 @@ namespace WidgetKuliah
                 if (Web != w) return;
                 Web = null; Jendela = null;
                 try { w.CoreWebView2?.CookieManager.DeleteAllCookies(); } catch (Exception x) when (Hilang(x)) { }
-                var kirim = pindah > 1;
                 w.Dispose(); j.Dispose();
-                if (kelihatan) Ditutup(kirim);
+                if (kelihatan) Ditutup();
             };
             j.Show(); if (kelihatan) j.Activate();
             try
@@ -74,13 +74,13 @@ namespace WidgetKuliah
                 c.ScriptDialogOpening += (_, a) =>
                 {
                     var tunda = a.GetDeferral();   // WebView2 nggak boleh ditahan di sini: nanyanya belakangan
-                    j.BeginInvoke((Action)(() => { using (tunda) if (Tanya(a.Message, a.Kind != CoreWebView2ScriptDialogKind.Alert)) a.Accept(); }));
+                    j.BeginInvoke((Action)(() => { using (tunda) { ditanya = true; try { if (Tanya(a.Message, a.Kind != CoreWebView2ScriptDialogKind.Alert) && Web == w) a.Accept(); } catch (Exception z) when (Hilang(z)) { } finally { ditanya = false; } } }));
                 };
                 var kuki = cookie.Split(new[] { '=' }, 2); if (kuki.Length != 2) return false;
                 var x = c.CookieManager.CreateCookie(kuki[0], kuki[1], new Uri(alamat).Host, "/"); x.IsSecure = alamat.StartsWith("https:"); x.IsHttpOnly = true;
                 c.CookieManager.AddOrUpdateCookie(x);
                 c.Navigate(alamat);
-                return await Sampai(20, () => Js("const l=document.querySelector('a.linkpertemuan[data-url*=\"/pertemuan/" + id + "/\"]');if(document.readyState!=='complete'||!l)return false;l.scrollIntoView({block:'center'});l.click();return true"));
+                return await Sampai(20, () => Js("const l=document.querySelector('a.linkpertemuan[data-url*=\"/pertemuan/" + id + "/\"]');if(document.readyState!=='complete'||!l)return false;document.querySelectorAll('button,a,input').forEach(x=>x.dataset.lama=1);l.scrollIntoView({block:'center'});l.click();return true"));
             }
             catch (Exception x) when (Hilang(x)) { return false; }
         }
@@ -110,7 +110,7 @@ namespace WidgetKuliah
         async Task<bool> Sampai(double detik, Func<Task<bool>> f)
         {
             var w = Web; var jam = Stopwatch.StartNew();
-            while (w != null && Web == w && jam.Elapsed.TotalSeconds < detik) { if (await f()) return true; await Task.Delay(150); }
+            while (w != null && Web == w && jam.Elapsed.TotalSeconds < detik) { if (ditanya) jam.Restart(); /* SIX lagi nanya ke lu: nunggunya nggak dihitung */ if (await f()) return true; await Task.Delay(150); }
             return false;
         }
         static bool Hilang(Exception e) => e is ObjectDisposedException || e is InvalidOperationException || e is COMException || e is OperationCanceledException;
@@ -121,6 +121,7 @@ namespace WidgetKuliah
         public JendelaSix Jendela;
         public Dictionary<string, Hadir> Hadir { get; private set; } = Simpanan.Baca<Dictionary<string, Hadir>>("hadir") ?? new Dictionary<string, Hadir>();
         public bool NgurusHadir { get; private set; }
+        public string Nandain { get; private set; }   // kelas yang tombolnya baru lu pencet
         Diri dikenal;
         static double Kini => DateTime.UtcNow.Ms();
 
@@ -134,17 +135,24 @@ namespace WidgetKuliah
         /// Dipanggil tiap menit. Di luar jam kelas nggak minta apa-apa; pas kelas, satu halaman kecil tiap 2 menit.
         public async Task CekHadir()
         {
-            var awal = Akun;
-            if (awal == null || NgurusHadir || Pesan == "jeda" && DateTime.UtcNow < Berikutnya) return;
-            var ini = new HashSet<string>(KelasHariIni.Select(k => k.id));
-            foreach (var k in Hadir.Keys.Where(k => !ini.Contains(k)).ToList()) Hadir.Remove(k);   // punya kemarin
-            var perlu = LagiJalan.Where(k => !Hadir.TryGetValue(k.id, out var h) || h.keadaan != "beres" && h.dicek < Kini - 110000).ToList();
+            var awal = Akun; if (awal == null || NgurusHadir) return;
+            var ini = KelasHariIni.ToList(); var jalan = new HashSet<string>(LagiJalan.Select(k => k.id));
+            foreach (var k in Hadir.Keys.Where(k => ini.All(x => x.id != k)).ToList()) Hadir.Remove(k);   // punya kemarin
+            foreach (var h in Hadir.Where(h => h.Value.keadaan == "buka" && !jalan.Contains(h.Key)).ToList()) { h.Value.keadaan = "tutup"; SimpanHadir(); Kabar(); }   // kelasnya udah lewat
+            if (Pesan == "jeda" && DateTime.UtcNow < Berikutnya) return;
+            var perlu = ini.Where(k =>
+            {
+                Hadir.TryGetValue(k.id, out var h);
+                if (h?.keadaan == "beres" || !jalan.Contains(k.id) && h?.keadaan != "ragu") return false;
+                return h == null || h.dicek < Kini - (jalan.Contains(k.id) ? 110000 : 870000);   // yang belum kehitung tetap dicek setelah kelas, tiap 15 menit
+            }).ToList();
             if (perlu.Count == 0) return;
             NgurusHadir = true;
             try
             {
                 foreach (var k in perlu)
                 {
+                    if (Akun?.cookie != awal.cookie) break;
                     if (!Hadir.ContainsKey(k.id)) Hadir[k.id] = new Hadir();
                     Hadir[k.id].dicek = Kini;
                     await Lihat(k);
@@ -164,7 +172,8 @@ namespace WidgetKuliah
             if (nyala)
             {
                 if (h.dasar == null) h.dasar = await Hitung();
-                h.keadaan = "buka";
+                // Tombolnya masih nyala, berarti belum kecatet. Kalau kelasnya udah lewat, yang ragu tetap ragu.
+                if (h.keadaan != "ragu" || LagiJalan.Any(x => x.id == k.id)) { h.keadaan = "buka"; h.dipencet = false; }
             }
             else if (h.keadaan != "") h.keadaan = await Hitung() > h.dasar ? "beres" : h.dipencet ? "ragu" : "tutup";
         }
@@ -172,42 +181,56 @@ namespace WidgetKuliah
         /// Cuma dari tombol di widget. Sekali pencet, sekali kirim: nggak pernah diulang sendiri.
         public async Task Tandai(string id)
         {
-            var awal = Akun; var k = LagiJalan.FirstOrDefault(x => x.id == id);
-            if (awal == null || NgurusHadir || k == null || !Hadir.TryGetValue(id, out var h) || h.keadaan != "buka") { Kabar(); return; }
-            NgurusHadir = true; h.keadaan = "kirim"; h.catatan = ""; SimpanHadir(); Kabar();
+            if (Nandain != null) return;
+            Nandain = id; Kabar();
             try
             {
-                h.dipencet = await Jendela.Pencet(AlamatJadwal(await DiriSaya(), k), awal.cookie, id, k.nama);
-                h.dicek = Kini;
-                await Lihat(k);
-                if (h.keadaan == "buka") { h.dipencet = false; h.catatan = "Belum berhasil. Pencet langsung di jendela SIX."; }
-            }
-            catch (Exception e) when (e is Galat || e is InvalidOperationException || e is COMException)
-            {
-                if (h.keadaan == "kirim")
+                while (NgurusHadir) await Task.Delay(50);   // lagi ngecek: tunggu, jangan dibuang pencetannya
+                var awal = Akun; var k = LagiJalan.FirstOrDefault(x => x.id == id);
+                if (awal == null || k == null || !Hadir.TryGetValue(id, out var h) || h.keadaan != "buka") return;
+                if (Pesan == "jeda" && DateTime.UtcNow < Berikutnya) { h.catatan = "SIX lagi minta jeda. Belum ada yang dipencet, coba lagi nanti."; return; }
+                NgurusHadir = true; h.keadaan = "kirim"; h.catatan = ""; SimpanHadir();
+                try
                 {
-                    h.keadaan = h.dipencet ? "ragu" : "buka";
-                    if (!h.dipencet) h.catatan = "Nggak bisa nyambung ke SIX. Belum ada yang dipencet.";
+                    var d = await DiriSaya(true);   // hitungan persis sebelum dipencet: tambahan dari pertemuan lain jangan dikira punya yang ini
+                    if (Akun?.cookie != awal.cookie) return;
+                    h.dipencet = await Jendela.Pencet(AlamatJadwal(d, k), awal.cookie, id, k.nama);
+                    h.dicek = Kini;
+                    if (h.dipencet) h.dasar = d.hitung != null && d.hitung.TryGetValue(k.kode, out var n) ? n : (int?)null;
+                    if (Akun?.cookie != awal.cookie) return;
+                    await Lihat(k);
+                    if (h.keadaan == "buka") h.catatan = "Belum berhasil. Pencet langsung di jendela SIX.";
                 }
-                Batal(e, awal);
+                catch (Exception e) when (e is Galat || e is InvalidOperationException || e is COMException)
+                {
+                    if (h.keadaan == "kirim")
+                    {
+                        h.keadaan = h.dipencet ? "ragu" : "buka";
+                        if (!h.dipencet) h.catatan = "Nggak bisa nyambung ke SIX. Belum ada yang dipencet.";
+                    }
+                    Batal(e, awal);
+                }
+                finally { NgurusHadir = false; if (Akun?.cookie == awal.cookie) SimpanHadir(); }
             }
-            finally { NgurusHadir = false; if (Akun != null) SimpanHadir(); Kabar(); }
+            finally { Nandain = null; Kabar(); }
         }
 
-        /// Jendela SIX yang kelihatan, udah login dan udah di kelasnya. Yang mencet lu sendiri.
-        public async Task BukaKelas(string id)
+        /// Jendela SIX yang kelihatan, udah login dan udah di kelasnya. Yang mencet lu sendiri. false: SIX-nya nggak bisa dibuka dari sini.
+        public async Task<bool> BukaKelas(string id)
         {
+            while (NgurusHadir) await Task.Delay(50);
             var a = Akun; var k = Jadwal.kelas.FirstOrDefault(x => x.id == id);
-            if (a == null || NgurusHadir || k == null) return;
-            Diri d; try { d = await DiriSaya(); } catch (Galat) { return; }
-            Jendela.Ditutup = async ngirim =>   // habis ditutup, langsung dicek
+            if (a == null || k == null) return false;
+            Diri d; try { d = await DiriSaya(); } catch (Galat) { return false; }
+            if (Akun?.cookie != a.cookie) return false;
+            Jendela.Ditutup = async () =>   // habis ditutup, langsung dicek. Lu mencet atau nggak di situ, widget nggak tahu
             {
                 if (!Hadir.TryGetValue(id, out var h) || h.keadaan == "beres") return;
-                if (ngirim) h.dipencet = true;
-                h.dicek = 0;
+                h.dipencet = true; h.dicek = 0;
                 await CekHadir();
             };
             await Jendela.Buka(AlamatJadwal(d, k), a.cookie, id, k.nama, true);
+            return true;
         }
 
         static string AlamatJadwal(Diri d, Kelas k) => Asal + $"/app/mahasiswa:{d.nim}+{d.term}/kelas/jadwal/mahasiswa/{d.sid}?bulan={k.tgl.Substring(0, 7).Replace("-", "")}";
@@ -223,9 +246,11 @@ namespace WidgetKuliah
         async Task<Diri> DiriSaya(bool segar = false)
         {
             if (!segar && dikenal != null) return dikenal;
+            var awal = Akun?.cookie;
             var nim = Akun?.nim ?? dikenal?.nim ?? (await Bacain("home", "/home", "")).nim ?? throw new Galat("berubah", "home");
             var s = await Bacain("status", $"/app/mahasiswa:{nim}/statusmhs", nim);
             if (s.sid == null || s.term == null) throw new Galat("berubah", "status");
+            if (awal != Akun?.cookie) throw new Galat("habis");   // keburu keluar atau ganti akun
             return dikenal = new Diri { nim = nim, sid = s.sid, term = s.term, hitung = s.hitung };
         }
     }

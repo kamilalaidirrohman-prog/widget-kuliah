@@ -6,10 +6,13 @@ import WebKit
 extension App {
     // Cuma ada di versi uji: jalanin langkah dari file, simpan hasil dan gambarnya.
     func uji() {
+        guard !UserDefaults.standard.bool(forKey: "ujiJalan-\(getpid())") else { return }; UserDefaults.standard.set(true, forKey: "ujiJalan-\(getpid())")   // halaman dimuat ulang: tesnya jangan kemulai lagi
         let e = ProcessInfo.processInfo.environment
         if let t = e["UJI_TUA"] { Task { let k = await ujiTua(t, e["UJI_OUT"]!); fflush(stdout); exit(k ? 0 : 1) }; return }
+        if let b = e["UJI_KACAU"] { Task { let k = await ujiKacau(UInt64(b) ?? 1); fflush(stdout); exit(k ? 0 : 1) }; return }
+        if e["UJI_PELAN"] != nil { Task { let k = await ujiPelan(); fflush(stdout); exit(k ? 0 : 1) }; return }
         if let b = e["UJI_HADIR"] { Task { let k = await ujiHadir(b, e["UJI_OUT"]!); fflush(stdout); exit(k ? 0 : 1) }; return }
-        if e["UJI_KUMPUL"] != nil { Task { let k = await ujiKumpul(e["UJI_OUT"]!); fflush(stdout); exit(k ? 0 : 1) }; return }
+        if let b = e["UJI_KUMPUL"] { Task { let k = await ujiKumpul(e["UJI_OUT"]!, b == "2"); fflush(stdout); exit(k ? 0 : 1) }; return }
         if e["UJI_EDU"] != nil { Task { await ujiEdu(e["FX"]!, e["UJI_OUT"]!); fflush(stdout); NSApp.terminate(nil) }; return }
         if e["UJI_SIX"] != nil { Task { await ujiSix(e["FX"]!, e["UJI_OUT"]!); fflush(stdout); NSApp.terminate(nil) }; return }
         guard let p = e["UJI_JS"], let out = e["UJI_OUT"], let js = try? String(contentsOfFile: p, encoding: .utf8) else { return }
@@ -147,7 +150,76 @@ extension App {
         return beres
     }
     /// Ngumpulin tugas dari formulirnya, lawan Edunex tiruan yang bisa gagal di tiap langkah.
-    func ujiKumpul(_ out: String) async -> Bool {
+    /// Pencetan, keluar, login, dan server rusak yang numpuk acak. Bijinya tetap, jadi bisa diulang persis.
+    func ujiKacau(_ biji: UInt64) async -> Bool {
+        var beres = true, acak = biji &* 0x9E3779B97F4A7C15 | 1
+        func cek(_ nama: String, _ ok: Bool, _ lihat: String = "") { beres = beres && ok; print(ok ? "ok   " : "GAGAL", nama, lihat) }
+        func n(_ b: Int) -> Int { acak ^= acak << 13; acak ^= acak >> 7; acak ^= acak << 17; return Int(acak % UInt64(b)) }
+        // simpanan rusak: harus tetap kebuka
+        for d in ["", "{", "null", "[]", "{\"2194341\":null}", "{\"2194341\":{\"keadaan\":7}}", "\u{0}\u{1}"] { for k in ["hadir", "jadwal", "tugas", "dibuang"] { simpan.set(Data(d.utf8), forKey: k) }; let s = Six(), e = Edunex(); if !s.hadir.isEmpty || !e.daftar.tugas.isEmpty { cek("simpanan rusak diabaikan", false, d) } }
+        for k in ["hadir", "jadwal", "tugas", "dibuang"] { simpan.set("bukan data", forKey: k); _ = Six(); _ = Edunex(); simpan.removeObject(forKey: k) }
+        cek("simpanan rusak: tetap kebuka", true)
+
+        six.sambungan.jeda = 0.02; edunex.sambungan.jeda = 0.02; six.sambungan.batas = 2; edunex.sambungan.batas = 2
+        six.jendela.tanya = { _, _ in n(2) == 0 }
+        _ = await js("window.errs=[];addEventListener('error',e=>errs.push(e.message+' '+e.lineno));addEventListener('unhandledrejection',e=>errs.push('janji '+e.reason));return 1")
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("kacau-\(getpid()).pdf"); try? Data(repeating: 65, count: 9000).write(to: f); defer { try? FileManager.default.removeItem(at: f) }
+        let mulai = Date(); var langkah = 0, jejak: [String] = [], ky = 0, tugas: [Task<Void, Never>] = []
+        _ = await server("/_tombol/buka"); await six.masuk("khongguan=abc123"); _ = await edu("/_mode/biasa"); await edunex.masuk("aaa.bbb.ccc")
+        while Date().timeIntervalSince(mulai) < 40 {
+            langkah += 1; let a = n(20); jejak.append("\(a)")
+            switch a {
+            case 0: six.keluar()
+            case 1, 2: tugas.append(Task { await self.six.masuk("khongguan=abc123") })
+            case 3: edunex.keluar()
+            case 4, 5: tugas.append(Task { await self.edunex.masuk(n(3) == 0 ? "xxx.yyy.zzz" : "aaa.bbb.ccc") })
+            case 6: _ = await server("/_mode/" + ["biasa", "500", "429", "habis", "wifi", "potong"][n(6)]); six.berikutnya = .distantPast
+            case 7: _ = await edu("/_mode/" + ["biasa", "500", "429", "401", "wifi", "potong", "satu"][n(7)]); edunex.berikutnya = .distantPast
+            case 8: _ = await edu("/_gagal/" + ["", "sas", "unggah", "draf", "drafputus", "kirim", "kirimputus", "bohong", "tolak", "tandatangan"][n(10)])
+            case 9: _ = await server("/_mode/biasa"); _ = await edu("/_mode/biasa"); _ = await edu("/_gagal/"); six.berikutnya = .distantPast; edunex.berikutnya = .distantPast;
+            case 10: for k in Array(six.hadir.keys) { six.hadir[k]?.dicek = .distantPast }; cekSemua(&tugas)
+            case 11: _ = await server("/_tombol/" + ["buka", "tanya", "asing", "telat", "tolak"][n(5)])
+            case 12: tugas.append(Task { _ = await self.six.bukaKelas("2194341") })
+            case 13: six.jendela.tutup()
+            case 14: await js("const b=document.querySelector('[data-p=tanya]');if(b){b.click();const y=document.querySelector('[data-p=ya]');if(y){y.click();return 1}}return 0") == "1" ? (ky += 1) : ()
+            case 15: sambung(false); sambung(true)
+            case 16, 17: web.catat([f]); let m = ((try? f.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0) * 1000
+                _ = await js("if(F.step==='send')return 0;if(open>=0)A.back();const b=[...document.querySelectorAll('[data-t]')];if(!b.length)return 0;b[\(n(50))%b.length].click();if(!document.querySelector('[data-a=ask]'))return 0;if(\(n(3)))take(new File([new Uint8Array(9000)],'\(f.lastPathComponent)',{lastModified:\(m)}));if(!$('txt').readOnly){$('txt').value='isi \(langkah)';$('txt').oninput({target:$('txt')})}document.querySelector('[data-a=ask]').click();const y=document.querySelector('[data-a=yes]');if(y&&\(n(5))){y.click()}return 1")
+            case 18: _ = await js("if(F.step!=='send'&&open>=0)A.back();return 1")
+            default: web.reload(); _ = await tunggu(3) { !self.web.isLoading }; try? await Task.sleep(nanoseconds: 100_000_000); _ = await js("if(!window.errs){window.errs=[];addEventListener('error',e=>errs.push(e.message+' '+e.lineno));}return 1")
+            }
+            let err = await js("return (window.errs||[]).join('; ')"); if err != "", err != "GAGAL" { cek("galat di halaman setelah " + jejak.suffix(6).joined(separator: ","), false, err); _ = await js("errs.length=0;return 1") }
+            try? await Task.sleep(nanoseconds: UInt64(n(140)) * 1_000_000)
+        }
+        cek("\(langkah) langkah acak tanpa mati", true)
+        // habis dikacauin, semuanya harus balik normal
+        _ = await server("/_mode/biasa"); _ = await edu("/_mode/biasa"); _ = await edu("/_gagal/"); six.jendela.tanya = { _, _ in true }
+        cek("nggak ada yang nyangkut", await tunggu(30) { !self.six.ngurusHadir && self.six.nandain == nil && !self.six.sibuk && !self.edunex.ngirim && !self.edunex.sibuk }, "\(six.ngurusHadir) \(six.nandain ?? "-") \(six.sibuk) \(edunex.ngirim) \(edunex.sibuk)")
+        six.keluar(); _ = await server("/_tombol/buka"); await six.masuk("khongguan=abc123"); _ = await tunggu(10) { !self.six.sibuk }; await six.cekHadir(); await six.tandai("2194341"); cek("tandai hadir masih jalan", six.hadir["2194341"]?.keadaan == "beres", six.hadir["2194341"]?.keadaan ?? six.pesan)
+        edunex.keluar(); _ = await tunggu(5) { !self.edunex.sibuk }; await edunex.masuk("aaa.bbb.ccc"); cek("daftar tugas masih jalan", edunex.daftar.tugas.count == 13, "\(edunex.daftar.tugas.count) \(edunex.pesan)")
+        let s = ((try? JSONSerialization.jsonObject(with: Data(await edu("/_semua").utf8))) as? [[Any]]) ?? []
+        cek("nggak ada jawaban dobel", s.count == 13 && s.allSatisfy { ($0[1] as? [Any])?.count ?? 9 <= 1 }); cek("nggak ada file dobel", s.allSatisfy { let n = (($0[1] as? [[String: Any]])?.first?["files"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }; return Set(n).count == n.count })
+        cek("tugas kelompok, yang ditutup, dan yang belum dibuka nggak kesentuh", s.filter { ["3", "8", "11", "12"].contains($0[0] as? String) }.allSatisfy { ($0[1] as? [Any])?.isEmpty == true })
+        let lg = ((try? JSONSerialization.jsonObject(with: Data(await server("/_log").utf8))) as? [[Any]]) ?? [], kena = lg.filter { $0[0] as? String == "POST" }.count, kumpul = s.filter { ya((($0[1] as? [[String: Any]])?.first)?["is_sent"]) == true }.count
+        cek("SIX nggak pernah kepencet lebih dari yang lu pencet", kena >= 1 && kena <= ky + 1, "\(kena) kepencet, \(ky + 1) dipencet"); print("terkumpul", kumpul)
+        // jendela SIX: dibuka dan ditutup terus, nggak boleh numpuk di memori
+        final class Lemah { weak var w: WKWebView?; init(_ w: WKWebView?) { self.w = w } }
+        var sisa: [Lemah] = []
+        for i in 0..<12 { let t = Task { await self.six.jendela.buka(URL(string: Six.asal + "/home")!, "khongguan=abc123", "1", "tes", kelihatan: false) }; try? await Task.sleep(nanoseconds: UInt64(i % 4) * 60_000_000 + 20_000_000); sisa.append(Lemah(six.jendela.web)); six.jendela.tutup(); _ = await t.value }
+        cek("jendela SIX dibuang dari memori", await tunggu(8) { sisa.allSatisfy { $0.w == nil } }, "\(sisa.filter { $0.w != nil }.count) dari \(sisa.count) masih ada")
+        six.keluar(); edunex.keluar()
+        return beres
+    }
+    private func cekSemua(_ t: inout [Task<Void, Never>]) { cek(); t.append(Task { await self.six.cekHadir() }) }
+    /// Unggah lebih lama dari batas waktu biasa: selama masih jalan, jangan diputus.
+    func ujiPelan() async -> Bool {
+        _ = await edu("/_mode/biasa"); _ = await tunggu(10) { !self.edunex.sibuk }; await edunex.masuk("aaa.bbb.ccc"); _ = await edu("/_gagal/pelan")
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("pelan-\(getpid()).zip"); try? Data(repeating: 65, count: 30_000_000).write(to: f); defer { try? FileManager.default.removeItem(at: f) }
+        let a = Date(); var p: [Int] = []; let (h, k) = await edunex.kumpulin(Kiriman(id: 2, teks: "x", berkas: f, lepas: [], tanda: "")) { p.append($0) }
+        let d = Date().timeIntervalSince(a); print(h == "beres" && d > 65 ? "ok   " : "GAGAL", "unggah \(Int(d)) detik", h, k, Set(p).count, "kabar kemajuan"); print("selesai"); print("-"); print("-")
+        return h == "beres" && d > 65
+    }
+    func ujiKumpul(_ out: String, _ kedua: Bool) async -> Bool {
         var beres = true
         func cek(_ nama: String, _ ok: Bool, _ lihat: String = "") { beres = beres && ok; print(ok ? "ok   " : "GAGAL", nama, lihat) }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("uji-kumpul-\(getpid())"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -155,8 +227,9 @@ extension App {
         func berkas(_ nama: String, _ n: Int = 5000) -> URL { let u = dir.appendingPathComponent(nama); try? Data(repeating: 65, count: n).write(to: u); return u }
         func formulir() async -> String { await js("return (document.querySelector('.form')?.innerText||'-').replace(/\\n+/g,' / ')") }
         func buka(_ id: Int) async { _ = await js("if(open>=0)A.back();document.querySelector(`[data-t=\"${T.findIndex(t=>t[9]===\(id))}\"]`).click();return 1") }
+        func ubahan(_ u: URL) -> Double { ((try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0) * 1000 }
         func taruh(_ u: URL) async { web.catat([u]); let n = (try? Data(contentsOf: u).count) ?? 0
-            _ = try? await web.callAsyncJavaScript("take(new File([new Uint8Array(n)],nama));return 1", arguments: ["n": n, "nama": u.lastPathComponent], in: nil, contentWorld: .page) }
+            _ = try? await web.callAsyncJavaScript("take(new File([new Uint8Array(n)],nama,{lastModified:m}));return 1", arguments: ["n": n, "nama": u.lastPathComponent, "m": ubahan(u)], in: nil, contentWorld: .page) }
         func tulis(_ s: String) async { _ = try? await web.callAsyncJavaScript("$('txt').value=s;$('txt').oninput({target:$('txt')});return 1", arguments: ["s": s], in: nil, contentWorld: .page) }
         func kirim() async { _ = await js("q=s=>document.querySelector(s);q('[data-a=ask]').click();q('[data-a=yes]')?.click();return 1"); _ = await tunggu(1) { self.edunex.ngirim }; _ = await tunggu(30) { !self.edunex.ngirim }; _ = await tunggu(10) { !self.edunex.sibuk && !self.edunex.ngirim }; try? await Task.sleep(nanoseconds: 120_000_000) }
         func pas(_ n: String) async { let r = await js("const c=document.querySelector('.form').getBoundingClientRect(),e=[...document.querySelectorAll('.aksi *')].map(x=>x.getBoundingClientRect());return e.length&&e.every(r=>r.bottom<=c.bottom+1&&r.top>=c.top-1&&r.right<=c.right+1)?1:0"); cek("tombolnya kelihatan tanpa digulir: " + n, r == "1") }
@@ -167,6 +240,44 @@ extension App {
         edunex.sambungan.jeda = 0.03; edunex.sambungan.batas = 4
         _ = await edu("/_mode/biasa"); _ = await tunggu(10) { !self.edunex.sibuk }; await edunex.masuk("aaa.bbb.ccc")
         cek("daftar siap", edunex.daftar.tugas.count == 13, edunex.pesan)
+
+        if kedua {
+            _ = await js("window.errs=[];addEventListener('error',e=>errs.push(e.message));return 1")
+            func siap() async { _ = await tunggu(10) { !self.edunex.sibuk && !self.edunex.ngirim }; edunex.berikutnya = .distantPast; await edunex.perbarui(); try? await Task.sleep(nanoseconds: 120_000_000) }
+            var f = "", l = [[Any]](), j = [[String: Any]]()
+            // ganti akun pas file-nya masih diunggah
+            await buka(1); await taruh(berkas("Punya akun lama.pdf")); await tulis("Terlampir"); _ = await edu("/_gagal/lambat")
+            _ = await js("document.querySelector('[data-a=ask]').click();document.querySelector('[data-a=yes]').click();return 1"); _ = await tunggu(3) { self.edunex.ngirim }
+            for _ in 0..<60 { l += await masuk(); if l.contains(where: { $0[0] as? String == "PUT" }) { break }; try? await Task.sleep(nanoseconds: 50_000_000) }
+            try? await Task.sleep(nanoseconds: 300_000_000); edunex.keluar(); await edunex.masuk("xxx.yyy.zzz"); _ = await tunggu(20) { !self.edunex.ngirim }
+            l = await masuk(); j = await jawab(1); cek("ganti akun di tengah: file akun lama nggak kekirim ke akun baru", j.isEmpty && !l.contains { ($0[1] as! String).contains("answers") }, jejak(l))
+            _ = await edu("/_gagal/"); edunex.keluar(); await edunex.masuk("aaa.bbb.ccc"); await siap()
+            // tautan file yang ditandatangani ulang tiap dibaca
+            await buka(1); await taruh(berkas("Laporan.pdf")); await tulis("Terlampir"); _ = await edu("/_gagal/tandatangan"); await kirim(); f = await formulir(); var t = await terkumpul(1); cek("tautan file berubah tiap dibaca: tetap dikenali", t && f.contains("Terkumpul"), f); _ = await edu("/_gagal/")
+            // ternyata udah terkumpul dari tempat lain, pakai file lain
+            await siap(); await buka(2); await taruh(berkas("Versi baru.pdf")); await tulis("Terlampir"); _ = await edu("/_serah/2"); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk()
+            cek("udah terkumpul pakai file lain: dibilang file ini nggak dikirim", f.contains("nggak ikut dikirim") && l.isEmpty, f); await gambar("kumpul-keduluan", out)
+            // server mati persis setelah drafnya kesimpen, terus dicoba lagi
+            await buka(5); await taruh(berkas("Telat.zip")); await tulis("Maaf telat"); _ = await edu("/_gagal/hilang2"); await kirim(); _ = await edu("/_gagal/"); _ = await edu("/_mode/biasa"); await siap()
+            await kirim(); f = await formulir(); j = await jawab(5); cek("dicoba lagi setelah putus: file-nya nggak dobel", ya(j.first?["is_sent"]) == true && (j.first?["files"] as? [Any])?.count == 1, "\((j.first?["files"] as? [Any])?.count ?? -1) file, \(f)")
+            // bentuk data yang nggak dikenal: jangan ditimpa
+            _ = await edu("/_aneh/6"); await buka(6); await taruh(berkas("Bab.pdf")); await tulis("Isi"); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk(); cek("daftar file di draf nggak kebaca: berhenti, nggak nimpa", !l.contains { ($0[1] as! String).contains("answers") } && f.contains("Belum ada yang dikumpulin"), jejak(l) + " " + f)
+            // draf bergambar
+            _ = await edu("/_gambar/7"); await siap(); await buka(7); let kunci = await js("return $('txt').readOnly+' '+document.querySelector('.form').innerText.includes('web Edunex')"); cek("draf bergambar: teksnya nggak bisa keubah dari widget", kunci == "true true", kunci); await gambar("kumpul-bergambar", out)
+            _ = await edu("/_gagal/sesudah"); await kirim(); f = await formulir(); j = await jawab(7); cek("draf bergambar dikumpulin utuh", ya(j[0]["is_sent"]) == true && (j[0]["answer"] as? String ?? "").contains("<img"), "\(j[0]["answer"] ?? "-")")
+            _ = await js("A.back();return 1"); let d7 = await js("return T.find(t=>t[9]===7)?.[4]"); cek("udah terkumpul tapi daftarnya gagal diperbarui: tetap ditandain terkumpul", d7 == "ok", d7); _ = await edu("/_gagal/"); _ = await edu("/_mode/biasa"); await siap()
+            // file-nya ilang pas dikumpulin
+            await buka(9); await taruh(berkas("Kuis.pdf")); await tulis("Terlampir"); _ = await edu("/_gagal/kosongin"); await kirim(); f = await formulir(); cek("terkumpul tapi file-nya nggak ada: dikasih tahu", f.contains("file-nya nggak kelihatan"), f); _ = await edu("/_gagal/")
+            // file
+            await buka(4); _ = await js("const d=new DataTransfer();d.items.add(new File(['a'],'a.pdf'));d.items.add(new File(['b'],'b.pdf'));document.querySelector('.drop').dispatchEvent(new DragEvent('drop',{dataTransfer:d,bubbles:true,cancelable:true}));return 1"); f = await formulir(); cek("dua file sekaligus: dikasih tahu", f.contains("satu file"), f)
+            let u = berkas("Diedit.pdf"); await taruh(u); await tulis("x"); try? FileManager.default.setAttributes([.modificationDate: Date() + 60], ofItemAtPath: u.path); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk(); cek("file-nya diedit setelah dipilih: diminta pilih lagi", f.contains("berubah") && l.isEmpty, jejak(l) + " " + f)
+            // halaman keburu dimuat ulang pas tugas lain lagi dikirim
+            await taruh(berkas("Empat.pdf")); _ = await edu("/_gagal/lambat"); _ = await js("window.HK=[];const h=hasilKumpul;window.hasilKumpul=x=>{HK.push(x);h(x)};document.querySelector('[data-a=ask]').click();document.querySelector('[data-a=yes]').click();return 1"); _ = await tunggu(3) { self.edunex.ngirim }
+            await kumpulin(["id": 6, "lepas": [Int](), "tanda": "", "teks": "x"]); let hk = await js("return HK.filter(x=>x.id===6).map(x=>x.hasil).join()"); cek("tugas lain pas masih ngirim: ditolak dengan kabar", hk == "gagal", hk); _ = await tunggu(20) { !self.edunex.ngirim }; await siap()
+            t = await terkumpul(4); cek("yang lagi dikirim tetap beres", t)
+            _ = await js("if(open>=0)A.back();return 1"); await buka(6); _ = await js("U={...U,tugas:[]};A.back();return 1"); let er = await js("return errs.join('; ')"); cek("nggak ada galat di halaman", er == "", er)
+            return beres
+        }
 
         // yang nggak boleh ada tombolnya
         for (id, n, harap) in [(3, "kelompok", "tugas kelompok"), (8, "belum dibuka", "Belum bisa dikumpulin"), (11, "ditutup", "udah ditutup"), (10, "udah terkumpul", "udah terkumpul")] {
@@ -247,7 +358,30 @@ extension App {
         six.jendela.tanya = { _, _ in cek("nggak ada pertanyaan dadakan", false); return false }
         await six.masuk("khongguan=abc123"); _ = await tunggu(20) { !self.six.sibuk && !self.six.ngurusHadir }
         cek("jadwal siap", six.lagiJalan.map(\.id) == [id], six.pesan)
-        if bagian == "1" {
+        if bagian == "3" {
+        func pasang(_ jam: String) async { _ = await server("/_jam/" + jam); await six.perbarui() }
+        await tombol("buka"); await ya(); cek("tulisan yang sama di tempat lain nggak kepencet", s(keadaan() == "beres", (await tekan()) == "1"), await js(hd))
+        // dipencet pas widget lagi ngecek
+        await tombol("buka"); _ = await server("/_lambat/1"); let ngecek = Task { await baca() }; _ = await tunggu(2) { self.six.ngurusHadir }; await pencet("tanya"); await pencet("ya"); await ngecek.value
+        _ = await tunggu(25) { keadaan() == "beres" }; cek("dipencet pas lagi ngecek: tetap dijalanin", s(keadaan() == "beres", (await tekan()) == "1"), await js(hd)); _ = await server("/_lambat/0")
+        // hitungan pertemuan lain nambah duluan
+        await tombol("telat"); _ = await server("/_hitung"); await ya(); cek("hitungan nambah sebelum dipencet: nggak dianggap berhasil", keadaan() == "ragu", await js(hd))
+        // kelasnya udah lewat
+        await pasang("lewat"); await pencet("six"); _ = await tunggu(15) { self.six.jendela.jendela?.isVisible == true }; _ = await tunggu(1.5) { false }; _ = await server("/_hitung"); six.jendela.tutup(); cek("dicek lagi setelah jendela SIX ditutup, walau kelasnya udah lewat", await tunggu(15) { keadaan() == "beres" }, await js(hd))
+        await pasang("jalan"); await tombol("buka"); await pasang("lewat"); await six.cekHadir(); cek("kelas udah lewat: tombolnya ilang", await js(hd) == "-", await js(hd)); await pasang("jalan")
+        // cuma dibuka dan dilihat
+        await tombol("buka"); cek("jendela SIX bisa dibuka", await six.bukaKelas(id)); _ = await tunggu(1.5) { false }; six.jendela.tutup(); _ = await tunggu(3) { self.six.ngurusHadir }; _ = await tunggu(20) { !self.six.ngurusHadir }; cek("cuma dilihat: tombolnya masih ada", keadaan() == "buka", keadaan())
+        // SIX nanya, jawabannya lama
+        six.jendela.tanya = { _, _ in RunLoop.current.run(until: Date() + 17); return true }; await tombol("tanya"); await ya(); cek("SIX nanya, lu jawabnya lama: tetap jalan", s(keadaan() == "beres", (await tekan()) == "1"), await js(hd)); six.jendela.tanya = { _, _ in true }
+        // SIX minta jeda
+        await tombol("buka"); _ = await server("/_mode/429"); await baca(); let n = await server("/_log").count; await ya(); cek("SIX minta jeda: nggak ditembus tombolnya", s((await server("/_log")).count == n, (await js(hd)).contains("jeda")), await js(hd)); _ = await server("/_mode/biasa"); six.berikutnya = .distantPast; await six.perbarui()
+        } else if bagian == "4" {
+        // keluar persis pas lagi nandain
+        for t in [0.2, 0.8, 1.6, 2.6] { if six.akun == nil { await six.masuk("khongguan=abc123"); _ = await tunggu(15) { !self.six.sibuk } }
+            await tombol("buka"); _ = await server("/_lambat/0.4"); await pencet("tanya"); await pencet("ya"); _ = await tunggu(3) { self.six.ngurusHadir }; try? await Task.sleep(nanoseconds: UInt64(t * 1e9)); six.keluar(); _ = await tunggu(40) { !self.six.ngurusHadir }; _ = await server("/_lambat/0")
+            cek("keluar \(t) detik setelah mencet: nggak mati, catatannya bersih", six.hadir.isEmpty && six.akun == nil && simpan.data(forKey: "hadir").map { String(decoding: $0, as: UTF8.self) } ?? "{}" == "{}") }
+        await six.masuk("khongguan=abc123"); await tombol("tutup")
+        } else if bagian == "1" {
         await tombol("tutup"); cek("tombol belum dibuka: nggak ada apa-apa", await js(hd) == "-", keadaan())
         await tombol("mati"); cek("tombol dimatiin SIX: nggak ditampilin", await js(hd) == "-", keadaan())
         await tombol("buka"); cek("tombol nyala: muncul", await js(hd).contains("Tandai hadir"), keadaan())

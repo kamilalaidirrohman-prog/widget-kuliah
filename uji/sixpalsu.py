@@ -4,7 +4,7 @@ FX=sys.argv[1]; mode='biasa'; log=[]
 home=open(FX+'/fx-home.html').read(); status=open(FX+'/fx-statusmhs.html').read(); dosen=open(FX+'/fx-report-lecturer-home-home.html').read(); wifi=open(FX+'/fx-report-campus-wifi-sign-in-statusmhs.html').read()
 NIM='18299999'; H=dt.date.today()
 # Tandai hadir. tombol: tutup | buka | mati | tanya (SIX nanya dulu) | asing (habis dipencet minta yang lain) | telat (hitungannya nggak langsung nambah)
-tombol='tutup'; hitung=4; tekan=0
+tombol='tutup'; hitung=4; tekan=0; lambat=0; lewat=False
 STATUS=lambda:status.replace('<td>DK4073</td><td>Komunikasi Pemasaran</td>','<td>FI1201</td><td>Fisika Dasar IIA</td>',1).replace('Hadir 4 dari 6',f'Hadir {hitung} dari 6',1)
 def pop():
     if tombol=='tutup': return '<div><p>Fisika Dasar IIA</p><p>Tandai Hadir dibuka dosen pas kelas.</p></div>'
@@ -15,7 +15,7 @@ def kelas(jam,kode,nama,ruang,tanpa=False,rusak=False):
     return f'<div title="{"" if rusak else n+" (Kuliah)"}">{a}<small>\n {jam}\n <strong>{kode}</strong>\n {html.escape(nama[:11])}...\n (Kuliah{" "+ruang if ruang else ""})\n </small></span></div>'
 def isi(t):
     s=(t-H).days
-    return {0:[kelas('00:01-23:58','FI1201','Fisika Dasar IIA','7602')],
+    return {0:[kelas('00:01-00:02' if lewat else '00:01-23:58','FI1201','Fisika Dasar IIA','7602')],
      2:[kelas('07:00-08:40','MA1201','Matematika IIA','9024'),kelas('09:10-10:50','KI1201','Kimia Dasar IIA','R.SG PWK LT.6'),kelas('13:00-15:00','OS2002','Ekowisata Bahari','9822',tanpa=True)],
      3:[kelas('10:00-12:00','WI2002','<img src=x onerror="window.bobol=1">','TVST C')],
      4:[kelas('08:00-10:00','PL3002','Ekonomi','9231'),kelas('13:00-14:00','PL3003','Rusak','9232',rusak=True)],
@@ -25,7 +25,7 @@ POPJS="""addEventListener('load',()=>document.querySelectorAll('a.linkpertemuan'
 def jadwal(b):
     y,m=int(b[:4]),int(b[4:]); d=dt.date(y,m,1); d-=dt.timedelta(d.weekday()); nx=y*12+m
     t=lambda x:f'<li role="presentation" {"class=active" if x==b else ""}><a href="/app/mahasiswa:{NIM}+2026-1/kelas/jadwal/mahasiswa/2021000001?bulan={x}">x</a></li>'
-    out='<html><body><a href="/logout">Logout</a><ul class="nav nav-tabs">'+t(b)+t(f'{nx//12}{nx%12+1:02d}')+'</ul><table><thead><tr>'+'<th>H</th>'*7+'</tr></thead>'
+    out='<html><body><a href="/logout">Logout</a><a href="/bantuan">Tandai Hadir</a><ul class="nav nav-tabs">'+t(b)+t(f'{nx//12}{nx%12+1:02d}')+'</ul><table><thead><tr>'+'<th>H</th>'*7+'</tr></thead>'
     while True:
         out+='<tr>'
         for _ in range(7):
@@ -51,15 +51,18 @@ class Q(BaseHTTPRequestHandler):
         else: return s.k(405)
         s.k(302,Location=f'/app/mahasiswa:{NIM}+2026-1/kelas/jadwal/mahasiswa/2021000001?bulan={H:%Y%m}')
     def do_GET(s):
-        global mode,tombol,hitung,tekan
+        global mode,tombol,hitung,tekan,lambat,lewat
         p=s.path; c=s.headers.get('Cookie') or ''
         if p.startswith('/_mode/'): mode=p[7:]; return s.k(200,'ok')
         if p.startswith('/_tombol/'): tombol=p[9:]; hitung=4; tekan=0; return s.k(200,'ok')
+        if p.startswith('/_lambat/'): lambat=float(p[9:]); return s.k(200,'ok')
+        if p.startswith('/_jam/'): lewat=p[6:]=='lewat'; return s.k(200,'ok')
         if p=='/_hitung': hitung+=1; return s.k(200,'ok')
         if p=='/_tekan': return s.k(200,str(tekan))
         if p=='/_log': return s.k(200,json.dumps(log))
         if p=='/favicon.ico': return s.k(404)
         log.append(['GET',p,round(time.time(),2),c,s.headers.get('User-Agent')])
+        if lambat and ('statusmhs' in p or '/pertemuan/' in p): time.sleep(lambat)
         if p=='/login/MS365': return s.k(404) if mode=='tolak' else s.k(302,Location='/ms')
         if p=='/login': return s.k(200,'<html><a id=m href="/ms">Login dengan ITB Account</a></html>')
         if p=='/ms': return s.k(200,'<html><a id=m href="/ms-ok">Masuk</a></html>',Set_Cookie='rahasiams=jangan; Path=/')

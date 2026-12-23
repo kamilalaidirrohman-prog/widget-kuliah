@@ -26,14 +26,18 @@ namespace WidgetKuliah
             [".xls"] = "application/vnd.ms-excel", [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", [".ppt"] = "application/vnd.ms-powerpoint",
             [".pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation", [".zip"] = "application/zip", [".rar"] = "application/vnd.rar", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png"
         };
-        public bool Ngirim { get; private set; }   // lagi ngumpulin: daftarnya jangan diperbarui di tengah
+        public int? Lagi { get; private set; }   // tugas yang lagi dikumpulin
+        public bool Ngirim => Lagi != null;      // daftarnya jangan diperbarui di tengah
+        string pengirim;                         // akun yang ngumpulin
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
 
         /// hasil: beres, gagal, draf, ragu. Dipanggil lagi setelah gagal aman: selalu mulai dari baca keadaan di Edunex.
         public async Task<HasilKirim> Kumpulin(Kiriman k, Action<int> maju)
         {
             var t = Daftar.tugas.FirstOrDefault(x => x.id == k.Id);
             if (Ngirim || Akun == null || t == null) return new HasilKirim { hasil = "gagal", pesan = "Belum ada yang dikirim. Login ke Edunex dulu, terus coba lagi." };
-            Ngirim = true; adaDraf = false;
+            Lagi = k.Id; pengirim = Akun.cookie; adaDraf = false;
+            SetThreadExecutionState(0x80000001);   // laptop jangan tidur di tengah unggah
             try
             {
                 while (Sibuk) await Task.Delay(100);
@@ -47,7 +51,12 @@ namespace WidgetKuliah
                 var sebab = p == "habis" ? "Sesi Edunex lu habis, login lagi dulu." : p == "jeda" ? "Edunex minta jeda dulu. Coba lagi nanti." : p == "berubah" ? "Edunex berubah, jadi widget nggak bisa lanjut. Kumpulin lewat webnya." : "Edunex nggak ngerespons. Coba lagi.";
                 return new HasilKirim { hasil = adaDraf ? "draf" : "gagal", pesan = (adaDraf ? "File lu udah kesimpen jadi draf di Edunex, tapi belum dikumpulin. " : "Belum ada yang dikumpulin. ") + sebab };
             }
-            finally { Ngirim = false; }
+            catch (Exception e)   // apa pun yang nggak kepikiran: tetap dikabarin, jangan bikin formulirnya nyangkut
+            {
+                Program.Catat(e);
+                return new HasilKirim { hasil = "ragu", pesan = "Ada yang salah di widget, jadi nggak ketahuan sampai mana. Cek dulu di Edunex sebelum ngumpulin lagi." };
+            }
+            finally { Lagi = null; SetThreadExecutionState(0x80000000); }
         }
         bool adaDraf;
 
@@ -55,7 +64,12 @@ namespace WidgetKuliah
         {
             // 1. keadaan terbaru, bukan yang di layar
             var (a, j) = await Mentah(t);
-            if (Ya(j.Ambil("is_sent")) == true) return;   // udah terkumpul: percobaan sebelumnya ternyata masuk, atau lu ngumpulin dari tempat lain
+            if (Ya(j.Ambil("is_sent")) == true)   // udah terkumpul: percobaan sebelumnya ternyata masuk, atau lu ngumpulin dari tempat lain
+            {
+                Beres(t.id, j);
+                if (k.Berkas != null ? Berkas(j).Any(b => (b.Ambil("name") as string)?.Normalize() == Path.GetFileName(k.Berkas).Normalize()) : k.Teks == null || Html(k.Teks) == j.Ambil("answer") as string) return;
+                throw new Batal("Tugas ini ternyata udah terkumpul sebelumnya, jadi isian yang barusan nggak ikut dikirim. Cek yang terkumpul di Edunex.", "ragu");
+            }
             if (new[] { a.Ambil("type"), a.Ambil("tasks_type") }.OfType<string>().Any(s => s != "" && !s.Equals("PERSONAL", StringComparison.OrdinalIgnoreCase))) throw new Batal("Ini tugas kelompok. Kumpulinnya lewat web Edunex.");
             var buka = a.Ambil("open_status") as string;
             if (buka == "overdue") throw new Batal("Tugasnya udah ditutup, jadi nggak ada yang dikirim.");
@@ -70,15 +84,15 @@ namespace WidgetKuliah
             if (k.Berkas != null) bawa.Add(new Dictionary<string, object> { ["file"] = await Unggah(k.Berkas, a, t, maju), ["name"] = Path.GetFileName(k.Berkas).Normalize() });
 
             // 3. draf, kalau yang di Edunex belum persis sama
-            HashSet<string> Alamat(IEnumerable<Dictionary<string, object>> x) => new HashSet<string>(x.Select(b => b.Ambil("file") as string).Where(s => s != null));
             if (j == null || k.Teks != null || k.Berkas != null || k.Lepas.Length > 0)
             {
                 var (_, lagi) = await Mentah(t);   // unggahnya bisa lama: pastiin nggak ada yang berubah selama itu
                 if (Tanda(lagi) != k.Tanda || Ya(lagi.Ambil("is_sent")) == true) throw new Batal("Tugas ini baru aja berubah di Edunex. Cek lagi, terus kumpulin ulang.");
                 var kode = await Tulis(j == null ? "POST" : "PATCH", "/course/task/answers" + (j == null ? "" : "/" + Angka(j.Ambil("id"))), new { data = new { attributes = new { task_id = t.id, files = bawa, answer = teks, is_sent = 0 } } });
                 if (kode >= 400 && kode < 500) throw new Batal($"Edunex nolak jawabannya (kode {kode}). Belum ada yang dikumpulin.");
+                if (kode >= 200 && kode < 300) adaDraf = true;
                 (a, j) = await Mentah(t);
-                if (j == null || !Alamat(Berkas(j)).SetEquals(Alamat(bawa))) throw new Batal("Drafnya nggak kesimpen di Edunex. Belum ada yang dikumpulin, coba lagi.");
+                if (j == null || !Alamat(Berkas(j)).SequenceEqual(Alamat(bawa))) throw new Batal("Drafnya nggak kesimpen di Edunex. Belum ada yang dikumpulin, coba lagi.");
             }
             adaDraf = true;
 
@@ -89,7 +103,17 @@ namespace WidgetKuliah
             Dictionary<string, object> ulang;
             try { ulang = (await Mentah(t)).j; } catch (Exception e) when (e is Galat || e is Batal) { throw new Batal("Udah dikirim, tapi Edunex nggak ngerespons pas dicek ulang. Pastiin di Edunex dulu sebelum ngumpulin lagi.", "ragu"); }
             if (Ya(ulang.Ambil("is_sent")) != true) throw new Batal("File lu udah kesimpen jadi draf di Edunex, tapi belum terkumpul" + (kode2 < 400 ? "" : $" (kode {kode2})") + ". Coba lagi, atau kumpulin lewat webnya.", "draf");
+            Beres(t.id, ulang);
+            if (!Alamat(Berkas(ulang)).SequenceEqual(Alamat(bawa))) throw new Batal("Tugasnya udah terkumpul, tapi file-nya nggak kelihatan di Edunex. Cek langsung di Edunex sekarang.", "ragu");
             try { await Tulis("DELETE", $"/blob-storage//task/{t.id}/export", null); } catch (Galat) { }   // website Edunex juga gini: zip "download semua jawaban" punya dosen dibikin ulang
+        }
+
+        /// Udah pasti terkumpul: ditandain sekarang, nggak nunggu daftarnya berhasil diperbarui.
+        void Beres(int id, Dictionary<string, object> j)
+        {
+            var t = Daftar.tugas.FirstOrDefault(x => x.id == id); if (t == null) return;
+            t.terkumpul = true; t.balik = false; t.dikumpul = DateTime.UtcNow.Ms(); t.berkas = NamaBerkas(j);
+            Simpan(Daftar); Kabar();
         }
 
         /// Satu tugas apa adanya dari Edunex, plus jawabannya: yang udah terkumpul, atau draf terakhir.
@@ -135,11 +159,12 @@ namespace WidgetKuliah
         /// Kode jawabannya, 0 kalau nggak ada jawaban. Yang manggil selalu baca ulang.
         async Task<int> Tulis(string cara, string jalur, object isi)
         {
-            Jawaban j;
-            try { j = await Sambungan.Kirim(cara, Api + jalur, isi == null ? null : Json.Tulis(isi), null, null, Kepala(isi != null)); } catch (Galat) { return 0; }
+            Jawaban j; var kepala = Kepala(isi != null);
+            try { j = await Sambungan.Kirim(cara, Api + jalur, isi == null ? null : Json.Tulis(isi), null, null, kepala); } catch (Galat) { return 0; }
             return j.Kode == 401 ? throw new Galat("habis") : j.Kode;
         }
-        string[] Kepala(bool isi) => new[] { "Authorization", "Bearer " + Akun?.cookie, "Accept", "application/json" }.Concat(isi ? new[] { "Content-Type", "application/json" } : new string[0]).ToArray();
+        /// Ganti akun di tengah: berhenti.
+        string[] Kepala(bool isi) => Akun?.cookie == null || Akun.cookie != pengirim ? throw new Galat("habis") : new[] { "Authorization", "Bearer " + pengirim, "Accept", "application/json" }.Concat(isi ? new[] { "Content-Type", "application/json" } : new string[0]).ToArray();
 
         static bool Gudang(string u)
         {
@@ -153,7 +178,16 @@ namespace WidgetKuliah
             var x = j.OfType<Dictionary<string, object>>().ToList();
             return x.FirstOrDefault(b => Ya(b.Ambil("is_sent")) == true) ?? x.OrderByDescending(b => b.Ambil("updated_at") as string ?? "", StringComparer.Ordinal).FirstOrDefault();
         }
-        static List<Dictionary<string, object>> Berkas(Dictionary<string, object> j) => (j.Ambil("files") as object[] ?? new object[0]).OfType<Dictionary<string, object>>().ToList();
+        /// Daftar file di satu jawaban. Bentuk yang nggak dikenal = berhenti, jangan dianggap kosong terus ketimpa.
+        static List<Dictionary<string, object>> Berkas(Dictionary<string, object> j)
+        {
+            var f = j.Ambil("files"); if (f == null) return new List<Dictionary<string, object>>();
+            var x = (f as object[])?.Select(b => b as Dictionary<string, object>).ToList();
+            return x != null && x.All(b => b.Ambil("file") is string) ? x : throw new Galat("berubah", "file jawaban");
+        }
+        static string[] NamaBerkas(Dictionary<string, object> j) => (j.Ambil("files") as object[] ?? new object[0]).OfType<Dictionary<string, object>>().Select(b => b.Ambil("name") as string ?? b.Ambil("file_name") as string ?? "File").ToArray();
+        /// Alamat file tanpa tanda tangannya: buntut setelah "?" bisa beda tiap dibaca, file-nya tetap sama.
+        static IEnumerable<string> Alamat(List<Dictionary<string, object>> f) => f.Select(b => Uri.UnescapeDataString(((string)b["file"]).Split('?')[0])).OrderBy(x => x, StringComparer.Ordinal);
         static string Tanda(Dictionary<string, object> j) => j == null ? "" : (Angka(j.Ambil("id")) ?? 0) + " " + (j.Ambil("updated_at") as string ?? "");
         /// Teks biasa jadi HTML yang sama kayak ketikan di website: satu <p> tiap paragraf.
         public static string Html(string t)

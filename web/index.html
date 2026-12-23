@@ -161,7 +161,7 @@ const CEK='<svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="c
 // c[5]: id pertemuan. Keadaannya dari aplikasinya: [buka | kirim | ragu | beres | tutup, catatan]
 function hadir(id){const[k,note]=id&&S.hadir?.[id]||[];if(!k||k==='tutup')return'';const b=(a,x,c)=>`<button class="${c}" data-p="${a}" data-i="${esc(id)}">${x}</button>`;
  return'<div class="hd">'+(k==='kirim'?`<button class="btn" disabled>Lagi nandain di SIX…</button>`:k==='beres'?`<p class="good">Hadir. Udah kecatet di SIX.</p>`
- :k==='ragu'?`<p>Tombolnya udah dipencet, tapi hitungan hadir lu di SIX belum nambah.</p>${b('six','Cek di SIX','lnk')}`
+ :k==='ragu'?`<p>Hitungan hadir lu di SIX belum nambah.</p>${b('six','Cek di SIX','lnk')}`
  :yakin===id?`<p>Tandai cuma kalau lu beneran di kelasnya.</p>${b('ya',CEK+'Gue di kelas','btn')}${b('batal','Batal','lnk')}`
  :`${note?`<p class="err" role="alert">${esc(note)}</p>`:''}${b('tanya',CEK+'Tandai hadir','btn')}${note?b('six','Buka SIX','lnk'):''}`)+'</div>'}
 $('days').innerHTML=D.map((x,i)=>`<button data-d="${i}" aria-label="${x[2]}">${x[0]}<b>${x[1]}</b></button>`).join('');
@@ -211,29 +211,31 @@ function drawTask(){const left=T.filter(t=>t[4]!=='ok'&&t[4]!=='tutup'&&!t[12]).
 }
 const btnWeb='<button class="lnk" data-a="web">Buka di Edunex</button>';
 // F: isian formulir. text: teks jawaban, asli: teks drafnya di Edunex, file: file baru, lama: file di draf, tanda: versi drafnya, step: '' | ask | send
-const isiF=t=>{const r=t?.[13]||{},x=teks(r.jawaban||'');return{text:x,asli:x,lama:(r.berkas||[]).map(n=>({n,pakai:true})),tanda:r.tanda||''}};
+const isiF=t=>{const r=t?.[13]||{},x=teks(r.jawaban||'');return{text:x,asli:x,lama:(r.berkas||[]).map(n=>({n,pakai:true})),tanda:r.tanda||'',kunci:/<(img|table|a|figure|iframe|video|audio|math|object|embed)\b/i.test(r.jawaban||'')||(r.jawaban||'').length>=20000}};
+// kunci: teks drafnya punya gambar, tabel, atau tautan. Kalau diketik ulang di sini semuanya ilang, jadi dikirim apa adanya.
 const berubahF=()=>!!(F.file||F.step||(F.text||'')!==(F.asli||'')||F.lama?.some(x=>!x.pakai));
 const lagiKirim=()=>F.persen>=0?`Lagi ngunggah ${F.persen}%`:'Lagi ngumpulin…';
 function form(){const t=T[open],h=`<div class="form"><button class="back" data-a="back" ${F.step==='send'?'disabled':''}>Kembali ke daftar</button><div><h3 class="n">${esc(t[1])}</h3><p class="s">${esc(t[0])}, ${t[8]}</p></div>`,ur=teks(t[7]||''),ub=ur?`<p class="ur" tabindex="0">${esc(ur)}</p>`:'';
- if(t[4]==='ok')return h+ub+`${t[6]?`<div class="file"><span><b>${esc(t[6])}</b><span class="s">${t[3]?'Dikumpulin '+t[3]:'Ada di Edunex'}</span></span></div>`:''}<p class="good">${F.beres?'Terkumpul. Barusan dicek ulang di Edunex.':'Tugas ini udah terkumpul.'}</p><div class="row">${btnWeb}</div></div>`;
+ if(t[4]==='ok')return h+ub+`${t[6]?`<div class="file"><span><b>${esc(t[6])}</b><span class="s">${t[3]?'Dikumpulin '+t[3]:'Ada di Edunex'}</span></span></div>`:''}<p class="good">${F.beres?'Terkumpul. Barusan dicek ulang di Edunex.':'Tugas ini udah terkumpul.'}</p>${F.err?`<p class="err" role="alert">${F.err}</p>`:''}<div class="row">${btnWeb}</div></div>`;
  if(t[4]==='tutup')return h+ub+`<p>Tugas ini udah ditutup, dan belum ada jawaban lu di Edunex.</p><div class="row">${btnWeb}</div></div>`;
  if(F.beres)return h+`<p class="good">Terkumpul. Barusan dicek ulang di Edunex.</p></div>`;
  const buka=t[13]?.mulai;if(buka>Date.now())return h+ub+`<p>Belum bisa dikumpulin. Dibuka dosennya ${pjg(new Date(buka))}.</p><div class="row">${btnWeb}</div></div>`;
  if(t[5])return h+ub+`<p>Ini tugas kelompok. Edunex cuma nerima tugas kelompok lewat webnya.</p><div class="row"><button class="btn" data-a="web">Buka di Edunex</button></div></div>`;
  const x=F,dis=x.step==='send'?'disabled':'';
  return h+ub+(x.lama||[]).map((l,i)=>`<div class="file"><span><b${l.pakai?'':' class="s"'}>${esc(l.n)}</b><span class="s">${l.pakai?'Dari draf lu di Edunex':'Nggak ikut dikumpulin'}</span></span><button class="lnk" data-a="lepas" data-n="${i}" ${dis} aria-label="${l.pakai?'Lepas':'Pakai lagi'} ${esc(l.n)}">${l.pakai?'Lepas':'Pakai lagi'}</button></div>`).join('')+(x.file?`<div class="file"><span><b>${esc(x.file.name)}</b><span class="s">${size(x.file.size)}</span></span><button class="lnk" data-a="pick" ${dis}>Ganti</button></div>`:`<button class="drop" data-a="pick"><span class="n">${x.lama?.some(l=>l.pakai)?'Tambah file di sini':'Taruh file di sini'}</span><span class="s">atau klik buat pilih, maks. 100 MB</span></button>`)
- +`<label>Teks jawaban<textarea id="txt" ${dis} placeholder="Contoh: Laporan terlampir">${esc(x.text||'')}</textarea></label><div class="aksi">${x.err?`<p class="err" role="alert">${x.err}</p>`:''}`
+ +`<label>Teks jawaban<textarea id="txt" ${dis} ${x.kunci?'readonly':''} placeholder="Contoh: Laporan terlampir">${esc(x.text||'')}</textarea>${x.kunci?'<span class="s">Jawaban lu ada gambar, tabel, atau tautannya. Dikirim utuh, ngubahnya di web Edunex.</span>':''}</label><div class="aksi">${x.err?`<p class="err" role="alert">${x.err}</p>`:''}`
  +(x.step==='ask'?`<p>Kumpulin sekarang? ${t[2]==='Telat'?'Ini udah lewat deadline, jadi bakal kecatet telat. ':''}Setelah terkumpul, nggak bisa diganti dari widget.</p><div class="row"><button class="btn" data-a="yes">Ya, kumpulin</button><button class="lnk" data-a="no">Batal</button></div>`
  :x.step==='send'?`<div class="row"><button class="btn" id="lk" disabled>${lagiKirim()}</button></div>`:`<div class="row"><button class="btn" data-a="ask">Kumpulin</button>${btnWeb}</div>`)+'</div></div>'}
 const size=b=>b>=1e6?(b/1e6).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1e3))+' KB';
-function take(file){if(!file||F.step==='send')return;F.step='';if(!/\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png)$/i.test(file.name))F.err='Edunex nggak nerima jenis file ini. Pakai PDF, Office, ZIP, RAR, JPG, atau PNG.';else if(file.size>100e6)F.err='File-nya lebih dari 100 MB. Kecilin dulu, terus coba lagi.';else if(!file.size)F.err='File-nya kosong. Cek lagi file lu.';else{F.file=file;F.err=''}draw()}
+function take(x){const file=x instanceof File?x:x?.[0];if(!file||F.step==='send')return;F.step='';if(x.length>1)F.err='Baru bisa satu file sekaligus. Jadiin ZIP dulu, terus taruh lagi.';else if(!/\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png)$/i.test(file.name))F.err='Edunex nggak nerima jenis file ini. Pakai PDF, Office, ZIP, RAR, JPG, atau PNG.';else if(file.size>100e6)F.err='File-nya lebih dari 100 MB. Kecilin dulu, terus coba lagi.';else if(!file.size)F.err='File-nya kosong. Cek lagi file lu.';else{F.file=file;F.err=''}draw()}
+// file: satu File, atau daftar file yang ditaruh
 function go(i,file){open=i;F=isiF(T[i]);draw();if(file&&!T[i][4].match(/ok|tutup/)&&!T[i][5]&&!(T[i][13].mulai>Date.now()))take(file);document.querySelector('.back').focus({preventScroll:true})}
 const focusA=a=>document.querySelector(`[data-a=${a}]`)?.focus({preventScroll:true});
-const A={back(){const i=open;open=-1;F={};susunTugas();draw();document.querySelector(`[data-t="${i}"]`).focus({preventScroll:true})},pick(){$('pick').click()},no(){F.step='';draw();focusA('ask')},lepas(b){const l=F.lama[b.dataset.n];l.pakai=!l.pakai;F.step='';draw()},
+const A={back(){const id=T[open]?.[9];open=-1;F={};susunTugas();draw();document.querySelector(`[data-t="${T.findIndex(t=>t[9]===id)}"]`)?.focus({preventScroll:true})},pick(){$('pick').click()},no(){F.step='';draw();focusA('ask')},lepas(b){const l=F.lama[b.dataset.n];l.pakai=!l.pakai;F.step='';draw()},
  web(){kirim('edunex')},
- ask(){const kurang=T[open][13].wajib!==false&&!F.file&&!F.lama.some(l=>l.pakai);F.err=kurang?'Pilih file tugasnya dulu.':!(F.text||'').trim()?'Isi teks jawabannya dulu. Edunex mewajibkan ini.':'';F.step=F.err?'':'ask';draw();F.err?(kurang?focusA('pick'):$('txt').focus()):focusA('yes')},
+ ask(){const kurang=T[open][13].wajib!==false&&!F.file&&!F.lama.some(l=>l.pakai);F.err=kurang?'Pilih file tugasnya dulu.':!F.kunci&&!(F.text||'').trim()?'Isi teks jawabannya dulu. Edunex mewajibkan ini.':'';F.step=F.err?'':'ask';draw();F.err?(kurang?focusA('pick'):$('txt').focus()):focusA('yes')},
  yes(){F.step='send';F.persen=F.file?0:-1;F.err='';draw();
-  const isi={id:T[open][9],tanda:F.tanda,lepas:F.lama.flatMap((l,i)=>l.pakai?[]:[i])};if(F.text!==F.asli)isi.teks=F.text;if(F.file){isi.nama=F.file.name;isi.ukuran=F.file.size}
+  const isi={id:T[open][9],tanda:F.tanda,lepas:F.lama.flatMap((l,i)=>l.pakai?[]:[i])};if(F.text!==F.asli)isi.teks=F.text;if(F.file){isi.nama=F.file.name;isi.ukuran=F.file.size;isi.diubah=F.file.lastModified}
   // di Windows file-nya ikut dititipin, di Mac aplikasinya udah tahu tempatnya sejak ditaruh
   if(WIN&&F.file)WIN.postMessageWithAdditionalObjects({aksi:'kumpulin',isi},[F.file]);else kirim('kumpulin',isi)}};
 window.hasilKumpul=x=>{if(open<0||T[open][9]!==x.id||F.step!=='send')return;
@@ -241,7 +243,7 @@ window.hasilKumpul=x=>{if(open<0||T[open][9]!==x.id||F.step!=='send')return;
  if(x.hasil==='gagal'){F.step='';F.err=x.pesan}else F=x.hasil==='beres'?{beres:1}:{...isiF(T[open]),err:x.pesan,baru:1};   // draf, ragu: isiannya ngikut yang ada di Edunex sekarang
  if(F.beres)$('live').textContent='Terkumpul. Barusan dicek ulang di Edunex.';draw()};
 const hasF=e=>F.step!=='send'&&e.dataTransfer.types.includes('Files');
-function bind(){document.querySelectorAll('[data-t],.drop').forEach(b=>{b.ondragover=e=>{if(hasF(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';b.classList.add('over')}};b.ondragleave=()=>b.classList.remove('over');b.ondrop=e=>{e.preventDefault();e.stopPropagation();const x=e.dataTransfer.files[0];b.dataset.t?go(+b.dataset.t,x):take(x)}});
+function bind(){document.querySelectorAll('[data-t],.drop').forEach(b=>{b.ondragover=e=>{if(hasF(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';b.classList.add('over')}};b.ondragleave=()=>b.classList.remove('over');b.ondrop=e=>{e.preventDefault();e.stopPropagation();const x=e.dataTransfer.files;b.dataset.t?go(+b.dataset.t,x):take(x)}});
  if($('txt'))$('txt').oninput=e=>{F.text=e.target.value}}
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
 $('pick').onchange=e=>{take(e.target.files[0]);e.target.value=''};
@@ -323,8 +325,9 @@ $('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))ki
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)kirim(b.dataset.k)});
 window.terima=x=>{for(const i in x.hadir||{})if(x.hadir[i][0]==='beres'&&S.hadir?.[i]?.[0]!=='beres')$('live').textContent='Hadir. Udah kecatet di SIX.';S=x;susun();drawDay();gerak(5000)};
 // Lagi ngisi formulir: isiannya nggak diganggu, kecuali drafnya di Edunex emang berubah.
-window.terimaTugas=x=>{U=x;if(x.buang)BUANG=new Set(x.buang);susunTugas();
- if(open>=0&&!F.beres){const n=isiF(T[open]);if(!berubahF()||F.baru)F={...n,err:F.err,baru:x.sibuk&&F.baru};else if(n.tanda===F.tanda||F.step)return;else F={...n,file:F.file,text:F.text===F.asli?n.text:F.text,err:F.err}}
+const sama=s=>s.normalize('NFC');
+window.terimaTugas=x=>{U=x;if(x.buang)BUANG=new Set(x.buang);susunTugas();if(open<0)F={};
+ if(open>=0&&!F.beres){const n=isiF(T[open]);if(!berubahF()||F.baru)F={...n,err:F.err,baru:x.sibuk&&F.baru};else if(n.tanda===F.tanda||F.step)return;else F={...n,file:F.file&&n.lama.some(l=>sama(l.n)===sama(F.file.name))&&!F.lama.some(l=>sama(l.n)===sama(F.file.name))?null:F.file,text:F.text===F.asli?n.text:F.text,err:F.err}}
  drawTask()};
 tema();draw();gerak(5000);kirim('siap');
 </script></body></html>

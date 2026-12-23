@@ -34,6 +34,8 @@ namespace WidgetKuliah
 
         public Six()
         {
+            if (Jadwal.kelas == null || Jadwal.gagal == null || Jadwal.bulan == null) Jadwal = new Jadwal();   // simpanannya rusak
+            foreach (var k in Hadir.Where(h => h.Value == null).Select(h => h.Key).ToList()) Hadir.Remove(k);
             foreach (var h in Hadir.Values.Where(h => h.keadaan == "kirim")) { h.keadaan = "ragu"; h.dipencet = true; }   // aplikasinya ketutup pas lagi mencet
             if (Akun == null) { if (Jadwal.bulan.Count > 0) Pesan = "habis"; }
             else if (Jadwal.waktu > 0) Berikutnya = Json.DariMs(Jadwal.waktu) + Ulang;
@@ -138,6 +140,6 @@ namespace WidgetKuliah
         }
 
         /// Yang dikirim ke halaman widget: jadwal dan keadaannya, tanpa NIM dan tanpa kunci sesi.
-        public string Isi => Json.Tulis(new { masuk = Akun != null, sibuk = Sibuk, pesan = Pesan, Jadwal.waktu, Jadwal.kelas, Jadwal.gagal, Jadwal.bulan, hadir = Hadir.ToDictionary(h => h.Key, h => new[] { h.Value.keadaan, h.Value.catatan }) });
+        public string Isi => Json.Tulis(new { masuk = Akun != null, sibuk = Sibuk, pesan = Pesan, Jadwal.waktu, Jadwal.kelas, Jadwal.gagal, Jadwal.bulan, hadir = Hadir.ToDictionary(h => h.Key, h => new[] { h.Key == Nandain && h.Value.keadaan == "buka" ? "kirim" : h.Value.keadaan, h.Value.catatan }) });
     }
 }
