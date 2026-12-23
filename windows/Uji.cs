@@ -50,6 +50,8 @@ namespace WidgetKuliah
         async Task Gambar(string n) { using (var f = File.Create(Path.Combine(hasil, n + ".png"))) await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, f); }
         void Layar(string n) { var v = Screen.PrimaryScreen.Bounds; using (var b = Potret(v)) b.Save(Path.Combine(hasil, n + ".png"), ImageFormat.Png); }
         static Bitmap Potret(Rectangle r) { var b = new Bitmap(r.Width, r.Height); using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.Location, Point.Empty, r.Size); return b; }
+        /// Beda warna paling besar dari merah, hijau, biru. Wallpaper foto di mesin tes bisa geser 1 tingkat sendiri.
+        static int Beda(Color a, Color b) => Math.Max(Math.Abs(a.R - b.R), Math.Max(Math.Abs(a.G - b.G), Math.Abs(a.B - b.B)));
         static async Task<string> Server(string u) { using (var w = new WebClient { Encoding = Encoding.UTF8 }) return await w.DownloadStringTaskAsync(u); }
 
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
@@ -140,7 +142,7 @@ namespace WidgetKuliah
             using (var b = Potret(Bounds)) sudutAsli = b.GetPixel(1, 1);
             Show(); await Task.Delay(700);
             Cetak("sudut layar sesudahnya " + Potret(Bounds).GetPixel(1, 1));
-            Pastiin("sudutnya tembus ke wallpaper", sudut.ToArgb() == sudutAsli.ToArgb() && tengahSisi.ToArgb() != sudutAsli.ToArgb(), sudut + " " + sudutAsli + " " + tengahSisi);
+            Pastiin("sudutnya tembus ke wallpaper", Beda(sudut, sudutAsli) <= 3 && Beda(tengahSisi, sudutAsli) > 3, sudut + " " + sudutAsli + " " + tengahSisi);
 
             // Win+D
             var shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
@@ -205,8 +207,10 @@ namespace WidgetKuliah
             await Server(S + "/_mode/biasa");
             Pastiin("login beres", await Tunggu(10, () => login.Jendela == null && six.Akun != null));
             Pastiin("jadwal datang", await Tunggu(20, () => !six.Sibuk && six.Jadwal.bulan.Count > 0) && six.Pesan == "", six.Pesan);
-            Activate(); web.Focus(); await Task.Delay(400);
+            // tes Edunex jalan bareng dan bisa ngerebut jendela aktif, jadi fokus halamannya dipastiin lewat DevTools
+            await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
             var garis = await Js("const g=()=>{const e=$('sc'),s=getComputedStyle(e);return e.matches(':focus-visible')+' '+s.outlineStyle+' '+(s.boxShadow!=='none')};$('sc').focus();const a=document.documentElement.classList.contains('tombol')+' '+g();dispatchEvent(new KeyboardEvent('keydown',{key:'Tab'}));const b=g();dispatchEvent(new Event('pointerdown'));return a+' | '+b+' | '+g()");
+            await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":false}");
             Pastiin("garis fokus cuma pas pakai keyboard", garis == "false true none false | true solid true | true none false", garis);
             var hari = await KiriW(); Pastiin("hari ini", hari.Contains("7602") && hari.Contains("Fisika Dasar IIA"), hari); await Gambar("six-hari-ini");
             var harap = new[] { "", "Seharian kosong", "Kimia Dasar IIA", "TVST C", "Ada 1 kelas yang nggak kebaca", "Komunikasi Pemasaran", "Seharian kosong" };
