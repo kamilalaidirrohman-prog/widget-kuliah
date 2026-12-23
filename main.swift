@@ -62,21 +62,29 @@ final class Web: WKWebView {
 }
 
 /// Posisi kursor buat halaman. WebKit nggak nyorot apa-apa selama jendelanya nggak aktif, padahal widget hampir selalu nggak aktif.
-@MainActor final class Kursor: NSObject {
+/// Posisinya ditanya sendiri: di macOS 27 jendela setingkat ikon desktop nggak dikabarin kursornya gerak (NSTrackingArea diam aja).
+@MainActor final class Kursor {
     private let web: WKWebView
-    private var ada = false, sibuk = false, tunda: NSPoint?
+    private var ada = false, sibuk = false, tunda: NSPoint?, lalu: NSPoint?
+    var posisi: () -> NSPoint = { NSEvent.mouseLocation }
     /// Kursor beneran di atas widget, bukan di jendela lain yang nutupin.
-    var kelihatan: (NSWindow, NSPoint) -> Bool = { w, p in NSWindow.windowNumber(at: w.convertPoint(toScreen: p), belowWindowWithWindowNumber: 0) == w.windowNumber }
-    init(_ w: WKWebView) {
-        web = w; super.init()
-        w.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
+    var kelihatan: (NSWindow, NSPoint) -> Bool = { w, p in NSWindow.windowNumber(at: p, belowWindowWithWindowNumber: 0) == w.windowNumber }
+    /// Ada bagian widget yang nggak ketutup jendela lain.
+    var tampak: (NSWindow) -> Bool = { $0.occlusionState.contains(.visible) }
+    init(_ w: WKWebView) { web = w; detak() }
+    /// Seringnya ngikutin perlu: 30 kali sedetik pas kursornya gerak di widget, sekali sedetik pas widgetnya ketutup semua.
+    private func detak() {
+        let j = cek(), t = Timer(timeInterval: j, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.detak() } }
+        t.tolerance = j / 5; RunLoop.main.add(t, forMode: .common)
     }
-    @objc func mouseEntered(with e: NSEvent) { mouseMoved(with: e) }
-    @objc func mouseMoved(with e: NSEvent) {
-        guard let w = web.window, kelihatan(w, e.locationInWindow) else { return pergi() }
-        ada = true; tunda = e.locationInWindow; kirim()
+    private func cek() -> TimeInterval {
+        guard let w = web.window, tampak(w) else { pergi(); return 1 }
+        let p = posisi()
+        guard w.frame.contains(p), kelihatan(w, p) else { pergi(); return 0.1 }
+        if ada, p == lalu { return 0.1 }
+        ada = true; lalu = p; tunda = w.convertPoint(fromScreen: p); kirim()
+        return 1 / 30
     }
-    @objc func mouseExited(with e: NSEvent) { pergi() }
     private func pergi() { tunda = nil; if ada { ada = false; web.evaluateJavaScript("kursor(false)") } }
     /// Satu-satu: gerakan yang numpuk diwakilin posisi terakhirnya.
     private func kirim() {

@@ -119,12 +119,10 @@ extension App {
         }
         cek("daftar utama tanpa yang lama", await utama() == "5 6 2 1", await kanan())
         panel.orderOut(nil); panel.orderFrontRegardless(); NSApp.deactivate(); _ = await tunggu(2) { !self.panel.isKeyWindow }
-        cek("jendelanya nggak aktif", !panel.isKeyWindow); cek("animasi pas dihover kepasang", web.trackingAreas.contains { $0.owner is Kursor && $0.options.contains([.activeAlways, .mouseMoved]) })
+        cek("jendelanya nggak aktif", !panel.isKeyWindow)
         sorot.kelihatan = { _, _ in true }   // widget uji lain bisa numpuk di tempat yang sama
-        func gerak(_ p: NSPoint) {   // sama kayak AppKit: cuma area yang nyala di jendela nggak aktif yang dikabarin
-            let e = NSEvent.mouseEvent(with: .mouseMoved, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
-            for a in web.trackingAreas where a.options.contains(.activeAlways) { (a.owner as? Kursor)?.mouseMoved(with: e) }
-        }
+        sorot.tampak = { _ in true }
+        func gerak(_ p: NSPoint) { sorot.posisi = { [panel] in panel!.convertPoint(toScreen: p) } }   // kursor pura-pura, yang beneran punya lu nggak digerakin
         _ = await tunggu(10) { !self.edunex.sibuk }   // habis ini daftarnya nggak digambar ulang lagi
         let hov = "const g=s=>getComputedStyle(q('#task .t '+s)),nyala=()=>+g('.pa').opacity===1&&g('.rl span').transform.endsWith('-18)')&&+g('.b2 .s').opacity===1,mati=()=>+g('.pa').opacity===0&&g('.rl span').transform==='none'"
         for tema in ["light", "dark"] {
@@ -134,7 +132,10 @@ extension App {
             cek("hover \(tema)", await js("\(hov);return await W8(nyala)") == "1", await js("return q('#task .t').innerText.replace(/\\n+/g,' / ')+' | '+q('#task .t').getAttribute('aria-label')"))
             await gambar("hover-\(tema)", out)
             cek("digambar ulang tetap kesorot", await js("const a=q('#task .t');terimaTugas({...U,waktu:U.waktu-864e5});return a!==q('#task .t')&&q('#task .t').classList.contains('sorot')") == "1")
+            sorot.kelihatan = { _, _ in false }; cek("ketutup jendela lain \(tema)", await js("\(hov);return await W8(mati)") == "1"); sorot.kelihatan = { _, _ in true }
+            cek("kebuka lagi, kursor diam \(tema)", await js("\(hov);return await W8(nyala)") == "1")
             gerak(await titik("#sum"))
+            cek("pindah ke langit \(tema)", await js("\(hov);return await W8(mati)") == "1"); gerak(await titik("#task .t")); _ = await js("\(hov);return await W8(nyala)"); gerak(NSPoint(x: -50, y: -50))
             cek("kursor pergi \(tema)", await js("\(hov);return await W8(mati)") == "1")
             await klik("[data-h=buka]")
             cek("daftar lama \(tema)", await js("return await W8(()=>document.querySelectorAll('.lm').length===2)") == "1", await kanan())
