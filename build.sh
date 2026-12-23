@@ -4,7 +4,7 @@
 # ./build.sh zip    : sekalian dibungkus jadi zip buat dibagiin.
 set -eu
 cd "$(dirname "$0")"
-VERSI=0.7; MACOS=14.0; A="Widget Kuliah.app"; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; B="$T/$A"
+VERSI=0.8; MACOS=14.0; A="Widget Kuliah.app"; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; B="$T/$A"
 mkdir -p "$B/Contents/MacOS" "$B/Contents/Resources"
 # Chip Apple dan Intel, dirakit barengan. Tanpa -target, hasilnya cuma kebuka di macOS seversi Mac yang ngerakit.
 rakit() { swiftc -target "$1-apple-macos$MACOS" -swift-version 5 -O -wmo -Xlinker -dead_strip -Xlinker -x ${FLAGS:-} *.swift -o "$T/$1"; }
