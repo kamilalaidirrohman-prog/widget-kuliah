@@ -8,18 +8,22 @@ FLAGS=-DTEST ID=local.widgetkuliah.uji EXTRA='<key>NSAppTransportSecurity</key><
 APP="$H/kode/Widget Kuliah.app"
 # Harus bisa kebuka di chip Apple dan Intel, dari macOS 14.0
 [ "$(vtool -show-build "$APP/Contents/MacOS/WidgetKuliah" | grep -c 'minos 14\.0$')" = 2 ] || { echo "rakitan: bukan dua chip atau bukan macOS 14.0"; exit 1; }
-SEMUA="klik tampilan tua edu six hadir"
+# UJI="kumpul six" uji/jalan.sh : cuma tes yang disebut
+SEMUA="klik tampilan tua edu six hadir1 hadir2 kumpul"
 for i in $SEMUA; do   # tiap tes punya kembaran dengan simpanan sendiri, biar bisa jalan barengan
   rm -rf "$H/$i.app"; cp -R "$APP" "$H/$i.app"; /usr/libexec/PlistBuddy -c "Set CFBundleIdentifier local.widgetkuliah.uji.$i" "$H/$i.app/Contents/Info.plist"; codesign --force --sign - "$H/$i.app" 2>/dev/null
 done
 export PYTHONDONTWRITEBYTECODE=1
 python3 "$U/sixpalsu.py" "$U/rekaman" > "$H/six.port" & S=$!
-python3 "$U/sixpalsu.py" "$U/rekaman" > "$H/hadir.port" & D=$!
+python3 "$U/sixpalsu.py" "$U/rekaman" > "$H/hadir1.port" & D=$!
+python3 "$U/sixpalsu.py" "$U/rekaman" > "$H/hadir2.port" & D2=$!
 python3 "$U/edupalsu.py" > "$H/edu.port" & E=$!
 python3 "$U/edupalsu.py" > "$H/tua.port" & Z=$!
-trap 'kill $S $D $E $Z 2>/dev/null; wait $S $D $E $Z 2>/dev/null; for i in $SEMUA; do defaults delete local.widgetkuliah.uji.$i; rm -rf "$HOME/Library/Caches/local.widgetkuliah.uji.$i" "$HOME/Library/HTTPStorages/local.widgetkuliah.uji.$i" "$HOME/Library/WebKit/local.widgetkuliah.uji.$i"; done >/dev/null 2>&1' EXIT
-n=0; until { [ -s "$H/six.port" ] && [ -s "$H/hadir.port" ] && [ -s "$H/edu.port" ] && [ -s "$H/tua.port" ]; } || [ $n -gt 50 ]; do sleep 0.1; n=$((n+1)); done
+python3 "$U/edupalsu.py" > "$H/kumpul.port" & Y=$!
+trap 'kill $S $D $D2 $E $Z $Y 2>/dev/null; wait $S $D $D2 $E $Z $Y 2>/dev/null; for i in $SEMUA; do defaults delete local.widgetkuliah.uji.$i; rm -rf "$HOME/Library/Caches/local.widgetkuliah.uji.$i" "$HOME/Library/HTTPStorages/local.widgetkuliah.uji.$i" "$HOME/Library/WebKit/local.widgetkuliah.uji.$i"; done >/dev/null 2>&1' EXIT
+n=0; until { [ -s "$H/six.port" ] && [ -s "$H/hadir1.port" ] && [ -s "$H/hadir2.port" ] && [ -s "$H/kumpul.port" ] && [ -s "$H/edu.port" ] && [ -s "$H/tua.port" ]; } || [ $n -gt 50 ]; do sleep 0.1; n=$((n+1)); done
 tes() { # nama, aplikasi, variabel lingkungan...
+  case " ${UJI:-$1} " in *" ${1%%-*} "*|*" $1 "*) ;; *) return 0;; esac
   nama=$1; app="$2/Contents/MacOS/WidgetKuliah"; shift 2; mkdir -p "$H/$nama"
   t=$(date +%s); env FX="$U/rekaman" UJI_OUT="$H/$nama" "$@" "$app" > "$H/$nama.log" 2>&1 & p=$!
   perl -e 'sleep 240; kill 9, shift' $p & w=$!   # macet: dimatiin paksa
@@ -32,6 +36,8 @@ tes tampilan "$H/tampilan.app" UJI_JS="$U/tampilan.js" & P2=$!
 tua & P3=$!
 tes edu "$H/edu.app" UJI_EDU="http://localhost:$(cat "$H/edu.port")" & P4=$!
 tes six "$H/six.app" UJI_SIX="http://localhost:$(cat "$H/six.port")" & P5=$!
-tes hadir "$H/hadir.app" UJI_HADIR=1 UJI_SIX="http://localhost:$(cat "$H/hadir.port")" & P6=$!
-gagal=0; for p in $P1 $P2 $P3 $P4 $P5 $P6; do wait $p || gagal=1; done
+tes hadir1 "$H/hadir1.app" UJI_HADIR=1 UJI_SIX="http://localhost:$(cat "$H/hadir1.port")" & P6=$!
+tes hadir2 "$H/hadir2.app" UJI_HADIR=2 UJI_SIX="http://localhost:$(cat "$H/hadir2.port")" & P8=$!
+tes kumpul "$H/kumpul.app" UJI_KUMPUL=1 UJI_EDU="http://localhost:$(cat "$H/kumpul.port")" & P7=$!
+gagal=0; for p in $P1 $P2 $P3 $P4 $P5 $P6 $P7 $P8; do wait $p || gagal=1; done
 echo "Hasil: $H"; exit $gagal

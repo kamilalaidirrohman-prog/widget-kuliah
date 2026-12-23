@@ -1,12 +1,13 @@
 import Foundation
 
-// Ngambil daftar tugas dari Edunex pakai sesi lu sendiri. Cuma GET, satu-satu, nggak pernah ngirim apa-apa.
+// Ngambil daftar tugas dari Edunex pakai sesi lu sendiri. Di sini cuma GET, satu-satu. Yang ngirim cuma kumpulin.swift.
 // Selama belum login, yang dicek cuma servernya hidup atau nggak.
 
 struct Tugas: Codable {
     var id: Int, kursus: Int, matkul: String, nama: String, uraian: String
     var mulai: Double?, tenggat: Double?, dikumpul: Double?   // milidetik
     var terkumpul: Bool, balik: Bool, tutup: Bool, telat: Bool, kelompok: Bool
+    var jawaban: String?, berkas: [String]?, tanda: String?, wajib: Bool?   // draf atau jawaban lu, nama filenya, penanda versinya, dan wajib file atau nggak
 }
 struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], waktu = Date.distantPast }
 
@@ -29,6 +30,7 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
     /// Tugas telat lama yang dihapus dari widget. Cuma catatan di Mac ini, di Edunex nggak ada yang berubah.
     var dibuang: [Int] = Simpanan.baca("dibuang") ?? [] { didSet { Simpanan.tulis(dibuang, "dibuang") } }
     private(set) var pesan = "", sibuk = false, dicek: Date?
+    var ngirim = false   // lagi ngumpulin: daftarnya jangan diperbarui di tengah
     var berikutnya = Date.distantPast
 
     init() {
@@ -60,7 +62,7 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
     func cek() async { if Date() >= berikutnya { await perbarui() } }
 
     func perbarui() async {
-        guard !sibuk else { return }
+        guard !sibuk, !ngirim else { return }
         if pesan == "jeda", Date() < berikutnya { return kabar() }
         sibuk = true; kabar()
         defer { sibuk = false; kabar() }
@@ -116,25 +118,28 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
         return t == u.host || t.hasSuffix(".itb.ac.id") || t.hasSuffix(".cognisia.id") || t == "login.microsoftonline.com"
     }
 
-    private func ambil(_ jalur: String, _ tanya: [String: String] = [:]) async throws -> Any {
+    func ambil(_ jalur: String, _ tanya: [String: String] = [:]) async throws -> Any {
         guard let token = akun?.cookie else { throw Galat.habis }
         let huruf = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._"))
         let t = tanya.sorted { $0.key < $1.key }.map { "\($0.key.addingPercentEncoding(withAllowedCharacters: huruf)!)=\($0.value)" }.joined(separator: "&")
         let (d, h) = try await sambungan.ambil(URL(string: Edunex.api + jalur + (t.isEmpty ? "" : "?" + t))!, ["Authorization": "Bearer " + token, "Accept": "application/json"])
+        if h.statusCode == 401, jalur != "/login/me" { _ = try await ambil("/login/me"); throw Galat.berubah("\(jalur) ditolak") }   // cuma /login/me yang mutusin sesinya habis
+        try periksa(h, jalur)
+        // Bukan data sama sekali: halaman login Wi-Fi, atau kepotong di jalan.
+        guard let x = try? JSONSerialization.jsonObject(with: d) else { throw Galat.offline }
+        return x
+    }
+
+    func periksa(_ h: HTTPURLResponse, _ jalur: String) throws {
         switch h.statusCode {
         case 200..<300: break
-        case 401:   // cuma /login/me yang mutusin sesinya habis
-            if jalur != "/login/me" { _ = try await ambil("/login/me"); throw Galat.berubah("\(jalur) ditolak") }
-            throw Galat.habis
+        case 401: throw Galat.habis
         case 429:
             berikutnya = Sambungan.bolehLagi(h, minimal: Edunex.cobaLagi)
             throw Galat.jeda
         case 400..<500: throw Galat.berubah("\(jalur) jawaban \(h.statusCode)")
         default: throw Galat.offline
         }
-        // Bukan data sama sekali: halaman login Wi-Fi, atau kepotong di jalan.
-        guard let x = try? JSONSerialization.jsonObject(with: d) else { throw Galat.offline }
-        return x
     }
 
     /// Jawaban /course/tasks jadi daftar tugas. Bentuk yang nggak dikenal = galat, bukan daftar kosong.
@@ -148,13 +153,15 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
                 guard let s = ya(j["is_sent"]) else { throw Galat.berubah("jawaban tugas \(id)") }
                 return (s, j)
             }
-            let kirim = j.first { $0.0 }?.1
+            let kirim = j.first { $0.0 }?.1, milik = Edunex.jawaban(jawaban)
             let jenis = [a["type"], a["tasks_type"]].compactMap { ($0 as? String)?.uppercased() }.filter { !$0.isEmpty }
             return Tugas(id: id, kursus: kursus, matkul: matkul, nama: nama.trimmingCharacters(in: .whitespacesAndNewlines), uraian: String((a["description"] as? String ?? "").prefix(6000)),
                          mulai: try waktu(a["start_at"]), tenggat: try waktu(a["end_at"]),
                          dikumpul: try kirim.flatMap { try waktu($0["sent_at"]) ?? waktu($0["updated_at"]) },
                          terkumpul: kirim != nil, balik: kirim == nil && j.contains { !(($0.1["verified_at"] as? String) ?? "").isEmpty },
-                         tutup: buka == "overdue", telat: ya(a["is_lateable"]) ?? false, kelompok: jenis.contains { $0 != "PERSONAL" })
+                         tutup: buka == "overdue", telat: ya(a["is_lateable"]) ?? false, kelompok: jenis.contains { $0 != "PERSONAL" },
+                         jawaban: milik.map { String(($0["answer"] as? String ?? "").prefix(20000)) }, berkas: (milik?["files"] as? [[String: Any]] ?? []).map { $0["name"] as? String ?? $0["file_name"] as? String ?? "File" },
+                         tanda: Edunex.tanda(milik), wajib: ya(a["file_required"]) ?? true)
         }
     }
 
@@ -177,6 +184,6 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
     }
 }
 
-private func angka(_ x: Any?) -> Int? { (x as? NSNumber)?.intValue ?? (x as? String).flatMap(Int.init) }
-private func ya(_ x: Any?) -> Bool? { angka(x).flatMap { $0 == 0 ? false : $0 == 1 ? true : nil } }
+func angka(_ x: Any?) -> Int? { (x as? NSNumber)?.intValue ?? (x as? String).flatMap(Int.init) }
+func ya(_ x: Any?) -> Bool? { angka(x).flatMap { $0 == 0 ? false : $0 == 1 ? true : nil } }
 private func rapi(_ n: String) -> String { n.replacingOccurrences(of: "[Parent Class]", with: "").trimmingCharacters(in: .whitespacesAndNewlines) }

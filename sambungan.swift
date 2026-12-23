@@ -27,20 +27,31 @@ enum Galat: Error {
     init(jeda: TimeInterval, batas: TimeInterval) { self.jeda = jeda; self.batas = batas }
 
     func ambil(_ u: URL, _ kepala: [String: String] = [:]) async throws -> (Data, HTTPURLResponse) {
+        try await antre { try await self.jalan("GET", u, kepala, nil, nil, nil) }
+    }
+
+    /// Cuma dipakai kumpulin.swift. berkas dikirim langsung dari disk, maju: persen yang udah kekirim.
+    func kirim(_ cara: String, _ u: URL, _ kepala: [String: String], _ isi: Data?, berkas: URL? = nil, _ maju: (@MainActor (Int) -> Void)? = nil) async throws -> (Data, HTTPURLResponse) {
+        try await antre { try await self.jalan(cara, u, kepala, isi, berkas, maju) }
+    }
+
+    private func antre(_ kerja: @escaping @MainActor () async throws -> (Data, HTTPURLResponse)) async throws -> (Data, HTTPURLResponse) {
         let dulu = ekor
-        let ini = Task { await dulu?.value; return try await jalan(u, kepala) }
+        let ini = Task { await dulu?.value; return try await kerja() }
         ekor = Task { _ = await ini.result }
         return try await ini.value
     }
 
-    private func jalan(_ u: URL, _ kepala: [String: String]) async throws -> (Data, HTTPURLResponse) {
+    private func jalan(_ cara: String, _ u: URL, _ kepala: [String: String], _ isi: Data?, _ berkas: URL?, _ maju: (@MainActor (Int) -> Void)?) async throws -> (Data, HTTPURLResponse) {
         let tunggu = jeda - Date().timeIntervalSince(terakhir)
         if tunggu > 0 { try? await Task.sleep(nanoseconds: UInt64(tunggu * 1e9)) }
         defer { terakhir = Date() }
-        var q = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: batas)
+        var q = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: berkas == nil ? batas : max(batas, 60))
+        q.httpMethod = cara; q.httpBody = isi
         q.setValue(Sambungan.nama, forHTTPHeaderField: "User-Agent")
         for (k, v) in kepala { q.setValue(v, forHTTPHeaderField: k) }
-        guard let (d, r) = try? await sesi.data(for: q), let h = r as? HTTPURLResponse else { throw Galat.offline }
+        let jawab = berkas == nil ? try? await sesi.data(for: q) : try? await sesi.upload(for: q, fromFile: berkas!, delegate: Maju(maju))
+        guard let (d, r) = jawab, let h = r as? HTTPURLResponse else { throw Galat.offline }
         return (d, h)
     }
 
@@ -50,6 +61,18 @@ enum Galat: Error {
     }
 
     nonisolated func urlSession(_ s: URLSession, task: URLSessionTask, willPerformHTTPRedirection r: HTTPURLResponse, newRequest: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) { completionHandler(nil) }
+}
+
+/// Persen file yang udah kekirim.
+private final class Maju: NSObject, URLSessionTaskDelegate {
+    private let lapor: (@MainActor (Int) -> Void)?
+    init(_ f: (@MainActor (Int) -> Void)?) { lapor = f }
+    func urlSession(_ s: URLSession, task: URLSessionTask, didSendBodyData: Int64, totalBytesSent n: Int64, totalBytesExpectedToSend dari: Int64) {
+        guard let lapor, dari > 0 else { return }
+        let p = Int(n * 100 / dari)
+        Task { @MainActor in lapor(p) }
+    }
+    func urlSession(_ s: URLSession, task: URLSessionTask, willPerformHTTPRedirection r: HTTPURLResponse, newRequest: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
 }
 
 struct Akun: Codable { var cookie: String, nim: String? }

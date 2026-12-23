@@ -14,6 +14,14 @@ final class Web: WKWebView {
     // Geser widget: mulai kalau halaman bilang yang ditekan itu langitnya.
     var bolehGeser = false
     private var awal: NSPoint?
+    /// File yang baru ditaruh atau dipilih. Halaman cuma tahu nama dan isinya, yang tahu tempatnya cuma aplikasinya.
+    var berkas: [String: URL] = [:]
+    static func kunci(_ n: String) -> String { n.precomposedStringWithCanonicalMapping }
+    func catat(_ u: [URL]) { for x in u { berkas[Web.kunci(x.lastPathComponent)] = x } }
+    override func performDragOperation(_ s: NSDraggingInfo) -> Bool {
+        catat(s.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? [])
+        return super.performDragOperation(s)
+    }
     override func mouseDown(with e: NSEvent) { bolehGeser = false; awal = e.locationInWindow; super.mouseDown(with: e) }
     override func mouseUp(with e: NSEvent) { bolehGeser = false; awal = nil; super.mouseUp(with: e) }
     override func mouseDragged(with e: NSEvent) {
@@ -155,6 +163,20 @@ final class Web: WKWebView {
     func kirimJadwal() { web.evaluateJavaScript("window.terima&&terima(\(six.isi))") }
     func kirimTugas() { web.evaluateJavaScript("window.terimaTugas&&terimaTugas(\(edunex.isi))") }
 
+    /// Dari tombol "Ya, kumpulin" di halaman.
+    func kumpulin(_ i: [String: Any]) async {
+        guard !edunex.ngirim, let id = i["id"] as? Int, let lepas = i["lepas"] as? [Int], let tanda = i["tanda"] as? String else { return }
+        func lapor(_ x: [String: Any]) { web.evaluateJavaScript("window.hasilKumpul&&hasilKumpul(\(String(decoding: (try? JSONSerialization.data(withJSONObject: x.merging(["id": id]) { a, _ in a })) ?? Data("{}".utf8), as: UTF8.self)))") }
+        var berkas: URL?
+        if let n = i["nama"] as? String {   // file yang sama persis kayak yang kelihatan di layar
+            berkas = web.berkas[Web.kunci(n)]
+            guard let u = berkas, (try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) == i["ukuran"] as? Int else { return lapor(["hasil": "gagal", "pesan": "File-nya berubah atau nggak bisa dibaca. Klik kotaknya, terus pilih lagi."]) }
+        }
+        let (hasil, pesan) = await edunex.kumpulin(Kiriman(id: id, teks: i["teks"] as? String, berkas: berkas, lepas: lepas, tanda: tanda)) { lapor(["persen": $0]) }
+        lapor(["hasil": hasil, "pesan": pesan])
+        await edunex.perbarui()
+    }
+
     /// Internet baru balik (Mac kebangun, Wi-Fi nyambung): yang tadi gagal dicoba lagi sekarang, nggak nunggu jadwalnya.
     func sambung(_ ada: Bool) {
         defer { nyambung = ada }
@@ -242,6 +264,7 @@ final class Web: WKWebView {
         case "buang": if let i = b["isi"] as? [Int] { edunex.dibuang = i; kirimTugas() }
         case "tandai": if let i = b["isi"] as? String { Task { await six.tandai(i) } }
         case "bukaKelas": if let i = b["isi"] as? String { Task { await six.bukaKelas(i) } }
+        case "kumpulin": if let i = b["isi"] as? [String: Any] { Task { await kumpulin(i) } }
         case "six": NSWorkspace.shared.open(URL(string: "https://six.itb.ac.id/home")!)
         case "edunex": NSWorkspace.shared.open(URL(string: "https://edunex.itb.ac.id")!)
         default: break
@@ -268,7 +291,7 @@ final class Web: WKWebView {
         o.allowsMultipleSelection = false
         o.message = "Pilih file tugas"
         NSApp.activate(ignoringOtherApps: true)
-        o.begin { r in completionHandler(r == .OK ? o.urls : nil) }
+        o.begin { [weak self] r in if r == .OK { self?.web.catat(o.urls) }; completionHandler(r == .OK ? o.urls : nil) }
     }
 }
 
