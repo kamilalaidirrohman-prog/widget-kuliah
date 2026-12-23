@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>WidgetKuliah</AssemblyName>
     <RootNamespace>WidgetKuliah</RootNamespace>
-    <Version>0.8</Version>
+    <Version>0.9</Version>
     <AssemblyTitle>Widget Kuliah</AssemblyTitle>
     <Product>Widget Kuliah</Product>
     <Company>Widget Kuliah contributors</Company>

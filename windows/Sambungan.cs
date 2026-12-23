@@ -23,29 +23,42 @@ namespace WidgetKuliah
 
     sealed class Jawaban { public int Kode; public string Isi; public Uri Dari, Ke; public double Tunggu; }
 
-    /// Cuma GET, satu-satu, dikasih jeda, tanpa kuki dan cache. Pengalihan nggak diikutin: yang manggil yang mutusin.
+    /// Satu-satu, dikasih jeda, tanpa kuki dan cache. Pengalihan nggak diikutin: yang manggil yang mutusin.
     sealed class Sambungan
     {
         public double Jeda, Batas;
         DateTime terakhir = DateTime.MinValue;
+        readonly SemaphoreSlim antre = new SemaphoreSlim(1, 1);   // yang baru nunggu yang sebelumnya beres
         readonly HttpClient klien = new HttpClient(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
         static readonly string Nama = "WidgetKuliah/" + typeof(Sambungan).Assembly.GetName().Version.ToString(2) + " (widget mahasiswa, tidak resmi)";
 
         public Sambungan(double jeda, double batas) { Jeda = jeda; Batas = batas; }
 
         /// kepala: nama, nilai, nama, nilai, ...
-        public async Task<Jawaban> Ambil(string alamat, params string[] kepala)
+        public Task<Jawaban> Ambil(string alamat, params string[] kepala) => Kirim("GET", alamat, null, null, null, kepala);
+
+        /// Selain GET cuma dipakai Kumpulin.cs. berkas dikirim langsung dari disk, maju: persen yang udah kekirim.
+        public async Task<Jawaban> Kirim(string cara, string alamat, string isi, string berkas, Action<int> maju, params string[] kepala)
+        {
+            await antre.WaitAsync();
+            try { return await Jalan(cara, alamat, isi, berkas, maju, kepala); } finally { antre.Release(); }
+        }
+
+        async Task<Jawaban> Jalan(string cara, string alamat, string isi, string berkas, Action<int> maju, string[] kepala)
         {
             var tunggu = terakhir.AddSeconds(Jeda) - DateTime.UtcNow;
             if (tunggu > TimeSpan.Zero) await Task.Delay(tunggu);
             try
             {
-                using (var q = new HttpRequestMessage(HttpMethod.Get, alamat))
-                using (var batas = new CancellationTokenSource(TimeSpan.FromSeconds(Batas)))
+                using (var q = new HttpRequestMessage(new HttpMethod(cara), alamat))
+                using (var batas = new CancellationTokenSource(TimeSpan.FromSeconds(berkas == null ? Batas : 60 + new FileInfo(berkas).Length / 50000)))
                 {
                     q.Headers.TryAddWithoutValidation("User-Agent", Nama);
                     q.Headers.TryAddWithoutValidation("Cache-Control", "no-cache");
-                    for (var i = 0; i < kepala.Length; i += 2) q.Headers.TryAddWithoutValidation(kepala[i], kepala[i + 1]);
+                    if (berkas != null) q.Content = new IsiBerkas(berkas, maju); else if (isi != null) q.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(isi));
+                    if (q.Content != null) q.Headers.ExpectContinue = false;
+                    for (var i = 0; i < kepala.Length; i += 2)
+                        if (kepala[i].StartsWith("Content-")) q.Content?.Headers.TryAddWithoutValidation(kepala[i], kepala[i + 1]); else q.Headers.TryAddWithoutValidation(kepala[i], kepala[i + 1]);
                     using (var r = await klien.SendAsync(q, batas.Token))
                     {
                         var ke = r.Headers.Location;
@@ -65,6 +78,25 @@ namespace WidgetKuliah
         /// Jawaban 429: kapan boleh nyoba lagi. Paling cepat minimal, paling lama 6 jam.
         public static DateTime BolehLagi(Jawaban j, TimeSpan minimal) =>
             DateTime.UtcNow.AddSeconds(Math.Min(Math.Max(j.Tunggu, minimal.TotalSeconds), 6 * 3600));
+    }
+
+    /// File yang dikirim sedikit-sedikit, sambil ngabarin persennya.
+    sealed class IsiBerkas : HttpContent
+    {
+        readonly string berkas; readonly Action<int> maju; readonly long besar; readonly SynchronizationContext layar = SynchronizationContext.Current;
+        public IsiBerkas(string berkas, Action<int> maju) { this.berkas = berkas; this.maju = maju; besar = new FileInfo(berkas).Length; }
+        protected override async Task SerializeToStreamAsync(Stream ke, System.Net.TransportContext c)
+        {
+            var b = new byte[81920]; long udah = 0; var lapor = -1; int n;
+            using (var f = Edunex.Buka(berkas))
+                while ((n = await f.ReadAsync(b, 0, b.Length)) > 0)
+                {
+                    await ke.WriteAsync(b, 0, n); udah += n;
+                    var p = (int)(udah * 100 / besar);
+                    if (p != lapor && maju != null) { lapor = p; layar?.Post(_ => maju(p), null); }
+                }
+        }
+        protected override bool TryComputeLength(out long n) { n = besar; return true; }
     }
 
     sealed class Akun { public string cookie, nim; }

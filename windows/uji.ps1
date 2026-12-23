@@ -30,11 +30,11 @@ function Selesai($nama, $p) {
 }
 & "$PSScriptRoot\keadaan.ps1" "$H\sebelum.png" 0 | Write-Host
 try {
-  $six = Tiruan six @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $edu = Tiruan edu @("`"$U\edupalsu.py`"")
+  $six = Tiruan six @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $edu = Tiruan edu @("`"$U\edupalsu.py`""); $h1 = Tiruan hadir1 @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $h2 = Tiruan hadir2 @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $kum = Tiruan kumpul @("`"$U\edupalsu.py`"")
   $ok = Selesai tampil (Mulai tampil @{ UJI_DPI = $Skala })   # megang kursor, jadi sendirian
   if (-not $Skala) {
-  $a = Mulai six @{ UJI_SIX = $six }; $b = Mulai edu @{ UJI_EDU = $edu }
-  $ok = (Selesai six $a) -and $ok; $ok = (Selesai edu $b) -and $ok
+  $a = Mulai six @{ UJI_SIX = $six }; $b = Mulai edu @{ UJI_EDU = $edu }; $c = Mulai hadir1 @{ UJI_SIX = $h1 }; $d = Mulai hadir2 @{ UJI_SIX = $h2 }; $e = Mulai kumpul @{ UJI_EDU = $kum }
+  $ok = (Selesai six $a) -and $ok; $ok = (Selesai edu $b) -and $ok; $ok = (Selesai hadir1 $c) -and $ok; $ok = (Selesai hadir2 $d) -and $ok; $ok = (Selesai kumpul $e) -and $ok
   }
 } finally { $srv | Stop-Process -Force -ErrorAction SilentlyContinue }
 if (-not $ok) { Write-Host 'ADA YANG GAGAL'; exit 1 }

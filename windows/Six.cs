@@ -6,15 +6,15 @@ using System.Threading.Tasks;
 
 namespace WidgetKuliah
 {
-    // Ngambil jadwal dari SIX pakai sesi lu sendiri. Cuma GET, satu halaman tiap 2 detik paling cepat. Kembarannya six.swift.
+    // Ngambil jadwal dari SIX pakai sesi lu sendiri. Di sini cuma GET, satu halaman tiap 2 detik paling cepat. Tandai hadir ada di Hadir.cs. Kembarannya six.swift.
     // Halamannya dibaca web/six.js, yang juga dipakai versi Mac.
 
     sealed class Kelas { public string tgl, kode, nama, jenis, ruang, id; public int mulai, selesai; }
     sealed class Jadwal { public List<Kelas> kelas = new List<Kelas>(); public List<string> gagal = new List<string>(), bulan = new List<string>(); public double waktu; }
     /// Jawaban six.js.
-    sealed class Bacaan { public string galat, detail, nim, sid, term, bulan; public List<string> tab, gagal; public List<Kelas> kelas; }
+    sealed class Bacaan { public string galat, detail, nim, sid, term, bulan, hadir; public Dictionary<string, int> hitung; public List<string> tab, gagal; public List<Kelas> kelas; }
 
-    sealed class Six
+    sealed partial class Six
     {
 #if UJI
         public static readonly string Asal = Environment.GetEnvironmentVariable("UJI_SIX") ?? "http://localhost:9";
@@ -30,17 +30,18 @@ namespace WidgetKuliah
         public string Pesan { get; private set; } = "";
         public bool Sibuk { get; private set; }
         public DateTime Berikutnya = DateTime.MinValue;
-        readonly Sambungan sambungan = new Sambungan(2, 15);
+        public readonly Sambungan Sambungan = new Sambungan(2, 15);
 
         public Six()
         {
+            foreach (var h in Hadir.Values.Where(h => h.keadaan == "kirim")) { h.keadaan = "ragu"; h.dipencet = true; }   // aplikasinya ketutup pas lagi mencet
             if (Akun == null) { if (Jadwal.bulan.Count > 0) Pesan = "habis"; }
             else if (Jadwal.waktu > 0) Berikutnya = Json.DariMs(Jadwal.waktu) + Ulang;
         }
 
         public async Task Masuk(string cookie)
         {
-            Akun = new Akun { cookie = cookie };
+            Akun = new Akun { cookie = cookie }; dikenal = null;
             Kunci.Simpan(Akun, "six");
             Berikutnya = DateTime.MinValue;
             await Perbarui();
@@ -48,7 +49,8 @@ namespace WidgetKuliah
 
         public void Keluar()
         {
-            Akun = null; Jadwal = new Jadwal(); Pesan = "";
+            Jendela?.Tutup();
+            Akun = null; dikenal = null; Jadwal = new Jadwal(); Pesan = ""; KosonginHadir();
             Kunci.Hapus("six"); Simpanan.Hapus("jadwal");
             Kabar();
         }
@@ -64,9 +66,7 @@ namespace WidgetKuliah
             Sibuk = true; Kabar();
             try
             {
-                var nim = awal.nim ?? (await Bacain("home", "/home", "")).nim ?? throw new Galat("berubah", "home");
-                var s = await Bacain("status", $"/app/mahasiswa:{nim}/statusmhs", nim);
-                if (s.sid == null || s.term == null) throw new Galat("berubah", "status");
+                var s = await DiriSaya(true); var nim = s.nim;
                 var baru = new Jadwal();
                 var minta = new[] { DateTime.Now, DateTime.Now.AddDays(6) }.Select(d => $"{d.Year:0000}{d.Month:00}").Distinct().ToArray();
                 for (var i = 0; i < minta.Length; i++)
@@ -98,19 +98,22 @@ namespace WidgetKuliah
             finally { Sibuk = false; Kabar(); }
         }
 
-        async Task<Bacaan> Bacain(string apa, string jalur, string a)
+        /// jendela: isi jendela kelas, yang diminta SIX sendiri lewat skripnya. Bentuknya potongan halaman, bukan halaman utuh.
+        async Task<Bacaan> Bacain(string apa, string jalur, string a, bool jendela = false)
         {
-            var r = await Baca(apa, await Ambil(jalur), a);
+            var r = await Baca(apa, await Ambil(jalur, jendela), a);
             if (r?.galat == null) return r ?? throw new Galat("berubah", apa + ": pembacanya gagal");
             throw new Galat(r.galat == "bukanMahasiswa" ? "bukanMahasiswa" : "berubah", r.detail ?? apa);
         }
 
         static bool Ada(string t, string pola) => Regex.IsMatch(t, pola, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        async Task<string> Ambil(string jalur, int lompat = 0)
+        async Task<string> Ambil(string jalur, bool jendela = false, int lompat = 0)
         {
             var cookie = Akun?.cookie ?? throw new Galat("habis");
-            var j = await sambungan.Ambil(Asal + jalur, "Cookie", cookie, "Accept", "text/html,application/xhtml+xml", "Accept-Language", "id-ID,id;q=0.9");
+            var kepala = new List<string> { "Cookie", cookie, "Accept", "text/html,application/xhtml+xml", "Accept-Language", "id-ID,id;q=0.9" };
+            if (jendela) kepala.AddRange(new[] { "X-Requested-With", "XMLHttpRequest" });
+            var j = await Sambungan.Ambil(Asal + jalur, kepala.ToArray());
             if (j.Kode >= 300 && j.Kode < 400)
             {
                 var t = j.Ke ?? throw new Galat("habis");
@@ -119,7 +122,7 @@ namespace WidgetKuliah
                 if (t.AbsolutePath.StartsWith("/login", StringComparison.Ordinal)) throw new Galat("habis");
                 if (Ada(t.AbsolutePath, "controlpanel|datainduk|ktm|pddikti")) throw new Galat("dataInduk");
                 if (lompat >= 3) throw new Galat("berubah", "dialihkan terus");
-                return await Ambil(t.PathAndQuery, lompat + 1);
+                return await Ambil(t.PathAndQuery, jendela, lompat + 1);
             }
             if (j.Kode == 401) throw new Galat("habis");
             if (j.Kode == 429) { Berikutnya = Sambungan.BolehLagi(j, CobaLagi); throw new Galat("jeda"); }
@@ -130,11 +133,11 @@ namespace WidgetKuliah
                 if (Ada(j.Isi, "http-equiv=[\"']refresh")) throw new Galat("offline");   // halaman login Wi-Fi
                 if (Ada(j.Isi, "href=[\"'](https://six\\.itb\\.ac\\.id)?/login\\b")) throw new Galat("habis");
             }
-            if (!Ada(j.Isi, "</html\\s*>")) throw new Galat("offline");   // kepotong di jalan
+            if (!jendela && !Ada(j.Isi, "</html\\s*>")) throw new Galat("offline");   // kepotong di jalan
             return j.Isi;
         }
 
         /// Yang dikirim ke halaman widget: jadwal dan keadaannya, tanpa NIM dan tanpa kunci sesi.
-        public string Isi => Json.Tulis(new { masuk = Akun != null, sibuk = Sibuk, pesan = Pesan, Jadwal.waktu, Jadwal.kelas, Jadwal.gagal, Jadwal.bulan });
+        public string Isi => Json.Tulis(new { masuk = Akun != null, sibuk = Sibuk, pesan = Pesan, Jadwal.waktu, Jadwal.kelas, Jadwal.gagal, Jadwal.bulan, hadir = Hadir.ToDictionary(h => h.Key, h => new[] { h.Value.keadaan, h.Value.catatan }) });
     }
 }

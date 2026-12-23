@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace WidgetKuliah
 {
-    // Ngambil daftar tugas dari Edunex pakai sesi lu sendiri. Cuma GET, satu-satu, nggak pernah ngirim apa-apa. Kembarannya edunex.swift.
+    // Ngambil daftar tugas dari Edunex pakai sesi lu sendiri. Di sini cuma GET, satu-satu. Yang ngirim cuma Kumpulin.cs. Kembarannya edunex.swift.
     // Selama belum login, yang dicek cuma servernya hidup atau nggak.
 
     sealed class Tugas
@@ -15,10 +15,11 @@ namespace WidgetKuliah
         public int id, kursus; public string matkul, nama, uraian;
         public double? mulai, tenggat, dikumpul;   // milidetik
         public bool terkumpul, balik, tutup, telat, kelompok;
+        public string jawaban, tanda; public string[] berkas; public bool? wajib;   // draf atau jawaban lu, penanda versinya, nama filenya, dan wajib file atau nggak
     }
     sealed class DaftarTugas { public List<Tugas> tugas = new List<Tugas>(); public List<string> gagal = new List<string>(); public double waktu; }
 
-    sealed class Edunex
+    sealed partial class Edunex
     {
 #if UJI
         static readonly string uji = Environment.GetEnvironmentVariable("UJI_EDU") ?? "http://localhost:9";
@@ -67,7 +68,7 @@ namespace WidgetKuliah
 
         public async Task Perbarui()
         {
-            if (Sibuk) return;
+            if (Sibuk || Ngirim) return;
             if (Pesan == "jeda" && DateTime.UtcNow < Berikutnya) { Kabar(); return; }
             Sibuk = true; Kabar();
             var awal = Akun?.cookie;
@@ -95,7 +96,7 @@ namespace WidgetKuliah
                 var baru = new DaftarTugas();
                 foreach (var k in kursus)
                 {
-                    try { baru.tugas.AddRange(Baca(await Ambil("/course/tasks?" + Uri.EscapeDataString("filter[course_id][is]") + "=" + k.Key + "&" + Uri.EscapeDataString("page[limit]") + "=0"), k.Key, k.Value)); }
+                    try { baru.tugas.AddRange(Baca(await Ambil(AlamatTugas(k.Key)), k.Key, k.Value)); }
                     catch (Galat g) when (g.Pesan == "berubah")   // satu matkul gagal: pakai daftar lamanya, yang lain jalan terus
                     {
                         if (!baru.gagal.Contains(k.Value)) baru.gagal.Add(k.Value);
@@ -131,21 +132,25 @@ namespace WidgetKuliah
             return t == j.Dari.Host || t.EndsWith(".itb.ac.id") || t.EndsWith(".cognisia.id") || t == "login.microsoftonline.com";
         }
 
+        static string AlamatTugas(int kursus) => "/course/tasks?" + Uri.EscapeDataString("filter[course_id][is]") + "=" + kursus + "&" + Uri.EscapeDataString("page[limit]") + "=0";
+
         async Task<object> Ambil(string jalur)
         {
             var token = Akun?.cookie ?? throw new Galat("habis");
             var j = await Sambungan.Ambil(Api + jalur, "Authorization", "Bearer " + token, "Accept", "application/json");
-            if (j.Kode == 401)   // cuma /login/me yang mutusin sesinya habis
-            {
-                if (jalur == "/login/me") throw new Galat("habis");
-                await Ambil("/login/me"); throw new Galat("berubah", jalur + " ditolak");
-            }
-            if (j.Kode == 429) { Berikutnya = Sambungan.BolehLagi(j, CobaLagi); throw new Galat("jeda"); }
-            if (j.Kode >= 400 && j.Kode < 500) throw new Galat("berubah", jalur + " jawaban " + j.Kode);
-            if (j.Kode < 200 || j.Kode >= 300) throw new Galat("offline");
+            if (j.Kode == 401 && jalur != "/login/me") { await Ambil("/login/me"); throw new Galat("berubah", jalur + " ditolak"); }   // cuma /login/me yang mutusin sesinya habis
+            Periksa(j, jalur);
             // Bukan data sama sekali: halaman login Wi-Fi, atau kepotong di jalan.
             try { return Json.Bebas(j.Isi); }
             catch (Exception e) when (e is ArgumentException || e is InvalidOperationException) { throw new Galat("offline"); }
+        }
+
+        void Periksa(Jawaban j, string jalur)
+        {
+            if (j.Kode == 401) throw new Galat("habis");
+            if (j.Kode == 429) { Berikutnya = Sambungan.BolehLagi(j, CobaLagi); throw new Galat("jeda"); }
+            if (j.Kode >= 400 && j.Kode < 500) throw new Galat("berubah", jalur + " jawaban " + j.Kode);
+            if (j.Kode < 200 || j.Kode >= 300) throw new Galat("offline");
         }
 
         /// Jawaban /course/tasks jadi daftar tugas. Bentuk yang nggak dikenal = galat, bukan daftar kosong.
@@ -161,7 +166,7 @@ namespace WidgetKuliah
                     throw new Galat("berubah", "isi tugas " + kursus);
                 var j = jawaban.Select(b => b as Dictionary<string, object>).ToList();
                 if (j.Any(b => Ya(b.Ambil("is_sent")) == null)) throw new Galat("berubah", "jawaban tugas " + id);
-                var kirim = j.FirstOrDefault(b => Ya(b.Ambil("is_sent")) == true);
+                var kirim = j.FirstOrDefault(b => Ya(b.Ambil("is_sent")) == true); var milik = JawabanSaya(j); var isi = milik.Ambil("answer") as string ?? "";
                 var uraian = a.Ambil("description") as string ?? "";
                 return new Tugas
                 {
@@ -170,7 +175,9 @@ namespace WidgetKuliah
                     dikumpul = kirim == null ? null : Waktu(kirim.Ambil("sent_at")) ?? Waktu(kirim.Ambil("updated_at")),
                     terkumpul = kirim != null, balik = kirim == null && j.Any(b => !string.IsNullOrEmpty(b.Ambil("verified_at") as string)),
                     tutup = buka == "overdue", telat = Ya(a.Ambil("is_lateable")) ?? false,
-                    kelompok = new[] { a.Ambil("type"), a.Ambil("tasks_type") }.OfType<string>().Any(s => s != "" && !s.Equals("PERSONAL", StringComparison.OrdinalIgnoreCase))
+                    kelompok = new[] { a.Ambil("type"), a.Ambil("tasks_type") }.OfType<string>().Any(s => s != "" && !s.Equals("PERSONAL", StringComparison.OrdinalIgnoreCase)),
+                    jawaban = milik == null ? null : isi.Length > 20000 ? isi.Substring(0, 20000) : isi, tanda = Tanda(milik), wajib = Ya(a.Ambil("file_required")) ?? true,
+                    berkas = Berkas(milik).Select(b => b.Ambil("name") as string ?? b.Ambil("file_name") as string ?? "File").ToArray()
                 };
             }).ToList();
         }

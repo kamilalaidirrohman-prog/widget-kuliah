@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Net.NetworkInformation;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -16,7 +18,7 @@ using Microsoft.Win32;
 namespace WidgetKuliah
 {
     // Widget Kuliah buat Windows 11: jendela di belakang semua jendela lain, isinya web/index.html. Kembarannya main.swift.
-    // Halaman itu sendiri nggak punya akses internet. Yang nyambung ke internet cuma Sambungan.cs (dipakai Six.cs dan Edunex.cs) dan Login.cs.
+    // Halaman itu sendiri nggak punya akses internet. Yang nyambung ke internet cuma Sambungan.cs (dipakai Six.cs, Edunex.cs, Kumpulin.cs), Hadir.cs, dan Login.cs.
     static class Program
     {
         public static readonly Icon Ikon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -71,6 +73,7 @@ namespace WidgetKuliah
             Controls.Add(web);
             login = new Login(false, () => mesin) { Berhasil = six.Masuk };
             loginEdunex = new Login(true, () => mesin) { Berhasil = edunex.Masuk };
+            six.Jendela = new JendelaSix(() => mesin);
             menu.Opening += (_, e) => { IsiMenu(); e.Cancel = false; };
             baki = new NotifyIcon { Icon = Icon, Text = "Widget Kuliah", ContextMenuStrip = menu, Visible = true };
             jam.Tick += (_, __) => Cek();
@@ -122,7 +125,7 @@ namespace WidgetKuliah
             c.NavigationStarting += (_, e) => { if (e.Uri != Halaman) e.Cancel = true; };
             c.NewWindowRequested += (_, e) => e.Handled = true;
             c.ContextMenuRequested += (_, e) => { e.Handled = true; BeginInvoke((Action)(() => { Activate(); menu.Show(Cursor.Position); })); };
-            c.WebMessageReceived += (_, e) => { if (e.Source == Halaman) { var p = e.WebMessageAsJson; BeginInvoke((Action)(() => Tangani(p))); } };
+            c.WebMessageReceived += (_, e) => { if (e.Source == Halaman) { var p = e.WebMessageAsJson; var f = e.AdditionalObjects?.OfType<CoreWebView2File>().FirstOrDefault()?.Path; BeginInvoke((Action)(() => Tangani(p, f))); } };
             c.ProcessFailed += (_, e) =>
             {
                 if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke((Action)c.Reload);
@@ -137,7 +140,8 @@ namespace WidgetKuliah
         }
 
         sealed class Pesan { public string aksi; public object isi; }
-        void Tangani(string json)
+        /// berkas: tempat file yang lu taruh atau pilih. Halaman cuma tahu nama dan isinya, tempatnya dari WebView2.
+        void Tangani(string json, string berkas = null)
         {
             var p = Json.Baca<Pesan>(json);
             switch (p.aksi)
@@ -149,14 +153,34 @@ namespace WidgetKuliah
                 case "loginEdunex": loginEdunex.Buka(); break;
                 case "cekEdunex": Jalan(edunex.Perbarui()); break;
                 case "buang": edunex.Dibuang = Json.Baca<int[]>(Json.Tulis(p.isi)); KirimTugas(); break;
+                case "tandai": if (p.isi is string kelas) Jalan(six.Tandai(kelas)); break;
+                case "bukaKelas": if (p.isi is string kelas2) Jalan(six.BukaKelas(kelas2)); break;
+                case "kumpulin": if (p.isi is Dictionary<string, object> i) Jalan(Kumpulin(i, berkas)); break;
                 case "six": BukaAlamat("https://six.itb.ac.id/home"); break;
                 case "edunex": BukaAlamat("https://edunex.itb.ac.id"); break;
             }
         }
 
+        /// Dari tombol "Ya, kumpulin" di halaman.
+        async Task Kumpulin(Dictionary<string, object> i, string berkas)
+        {
+            if (edunex.Ngirim || !(i.Ambil("id") is int id) || !(i.Ambil("tanda") is string tanda)) return;
+            void Lapor(object x) => Kirim("window.hasilKumpul&&hasilKumpul(" + Json.Tulis(x) + ")");
+            if (i.Ambil("nama") is string nama)   // file yang sama persis kayak yang kelihatan di layar
+            {
+                var f = string.IsNullOrEmpty(berkas) ? null : new FileInfo(berkas);
+                if (f == null || !f.Exists || f.Name.Normalize() != nama.Normalize() || f.Length != Convert.ToInt64(i.Ambil("ukuran"))) { Lapor(new { id, hasil = "gagal", pesan = "File-nya berubah atau nggak bisa dibaca. Klik kotaknya, terus pilih lagi." }); return; }
+            }
+            else berkas = null;
+            var h = await edunex.Kumpulin(new Kiriman { Id = id, Teks = i.Ambil("teks") as string, Berkas = berkas, Lepas = Json.Baca<int[]>(Json.Tulis(i.Ambil("lepas"))) ?? new int[0], Tanda = tanda }, n => Lapor(new { id, persen = n }));
+            Lapor(new { id, h.hasil, h.pesan });
+            await edunex.Perbarui();
+        }
+
         static async void Jalan(Task t) => await t;
         static void BukaAlamat(string u) { try { Process.Start(new ProcessStartInfo(u) { UseShellExecute = true }); } catch (Win32Exception) { } }
-        void Cek() { Jalan(six.Cek()); Jalan(edunex.Cek()); }
+        void Cek() { Jalan(CekSix()); Jalan(edunex.Cek()); }
+        async Task CekSix() { await six.Cek(); await six.CekHadir(); }
         /// Mesin halamannya bisa mati kapan aja (di-update, atau ditutup Windows). Nggak apa-apa: ProcessFailed yang ngebuka lagi.
         async void Kirim(string js) { try { await web.CoreWebView2.ExecuteScriptAsync(js); } catch (Exception e) when (e is InvalidOperationException || e is COMException) { } }
         void KirimJadwal() => Kirim("window.terima&&terima(" + six.Isi + ")");

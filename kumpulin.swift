@@ -44,7 +44,7 @@ extension Edunex {
         let buka = a["open_status"] as? String
         if [a["type"], a["tasks_type"]].contains(where: { !(($0 as? String) ?? "").isEmpty && ($0 as? String)?.uppercased() != "PERSONAL" }) { throw Batal(pesan: "Ini tugas kelompok. Kumpulinnya lewat web Edunex.") }
         if buka == "overdue" { throw Batal(pesan: "Tugasnya udah ditutup, jadi nggak ada yang dikirim.") }
-        if buka != "open" { throw Batal(pesan: "Tugasnya belum dibuka dosennya, jadi nggak ada yang dikirim.") }
+        if ["close", "closed"].contains(buka) { throw Batal(pesan: "Tugasnya belum dibuka dosennya, jadi nggak ada yang dikirim.") }
         guard Edunex.tanda(j) == k.tanda else { throw Batal(pesan: "Draf tugas ini baru aja berubah di Edunex. Cek lagi isinya, terus kumpulin ulang.") }
         let lama = j?["files"] as? [[String: Any]] ?? []
         var bawa = lama.enumerated().filter { !k.lepas.contains($0.offset) }.map(\.element)

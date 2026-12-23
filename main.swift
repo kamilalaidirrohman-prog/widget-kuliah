@@ -3,7 +3,7 @@ import Network
 import WebKit
 
 // Widget Kuliah: jendela yang nempel di wallpaper, isinya web/index.html.
-// Halaman itu sendiri nggak punya akses internet. Yang nyambung ke internet cuma sambungan.swift (dipakai six.swift dan edunex.swift) dan login.swift.
+// Halaman itu sendiri nggak punya akses internet. Yang nyambung ke internet cuma sambungan.swift (dipakai six.swift, edunex.swift, kumpulin.swift), hadir.swift, dan login.swift.
 
 final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }   // biar kolom teks bisa diketik

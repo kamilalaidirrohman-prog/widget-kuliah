@@ -16,11 +16,26 @@ https://github.com/user-attachments/assets/fd050b8e-3bea-4856-bd27-7ece6cc5071e
 ## Yang bisa dilakuin
 
 - Lihat kelas tujuh hari ke depan: jam, ruang, dan kelas mana yang lagi jalan.
+- **Tandai hadir langsung dari widget.** Tombolnya muncul di kelas yang lagi jalan, pas tombol yang sama nyala di SIX.
+- **Kumpulin tugas langsung dari widget.** Taruh file-nya di tugasnya, isi teks jawaban, terus klik **Kumpulin**.
 - Lihat tugas yang belum dikumpulin. Arahin kursor ke tugasnya buat lihat deadline lengkap dan sisa waktunya.
 - Baca petunjuk tugas, terus buka Edunex dari situ.
 - Hapus tugas yang telat lebih dari seminggu dari widget. Di Edunex tugasnya tetap ada, dan bisa dibalikin kapan aja.
 
-Widget ini cuma baca. Absen dan ngumpulin tugas tetap lewat SIX dan Edunex.
+### Soal tandai hadir
+
+Widget nggak pernah mencet sendiri. Selama kelas jalan, dia ngecek tiap 2 menit apakah tombolnya udah nyala di SIX. Setelah lu klik **Tandai hadir** terus **Gue di kelas**, widget mencet tombol asli di halaman SIX, sekali. Tulisan "Udah kecatet di SIX" baru muncul kalau hitungan hadir lu di SIX beneran nambah. Kalau belum, widget bilang apa adanya dan lu bisa buka SIX dari situ.
+
+Pencet cuma kalau lu beneran ada di kelasnya.
+
+### Soal ngumpulin tugas
+
+Yang dikirim cuma file dan teks yang kelihatan di layar, setelah lu klik **Ya, kumpulin**. Habis itu widget baca ulang tugasnya di Edunex, dan baru bilang terkumpul kalau di sana emang udah terkumpul. Kalau putus di tengah jalan, dikasih tahu sampai mana: belum ada yang dikirim, baru jadi draf, atau perlu lu cek sendiri.
+
+- Jenis file: PDF, Word, Excel, PowerPoint, ZIP, RAR, JPG, PNG. Paling besar 100 MB.
+- Teks jawaban wajib diisi, ngikutin aturan Edunex.
+- Setelah terkumpul, nggak bisa diganti dari widget.
+- Tugas kelompok tetap lewat web Edunex.
 
 ## Cara pasang
 
@@ -71,7 +86,8 @@ Di Windows: klik kanan di widget, terus centang **Buka otomatis pas Windows nyal
 - Setelah login, yang disimpan cuma kunci sesi, sama NIM lu buat buka halaman jadwal. Di Mac tempatnya di Keychain, penyimpanan password bawaannya. Di Windows filenya dikunci pakai enkripsi bawaan Windows, jadi cuma akun Windows lu yang bisa buka.
 - Jadwal dan tugas terakhir disimpan di laptop lu, biar tetap tampil pas nggak ada internet.
 - Widget cuma nyambung ke server SIX dan Edunex, plus halaman login Microsoft punya ITB pas lu login. Nggak ada server lain dan nggak ada pelacak dari widget ini. Di Windows, komponen WebView2 punya Microsoft yang dipakai buat nampilin halaman bisa nyambung sendiri ke Microsoft, misalnya buat cek keamanan halaman login. Yang bikin widget ini nggak nerima data apa pun.
-- Jadwal diambil tiap 12 jam dan tugas tiap 15 menit. Permintaannya satu-satu, biar nggak ngebebanin server kampus.
+- File tugas dikirim ke tempat penyimpanan yang ditunjuk Edunex (Microsoft Azure), sama kayak kalau lu ngumpulin lewat webnya.
+- Jadwal diambil tiap 12 jam dan tugas tiap 15 menit. Pas ada kelas, status tombol hadirnya dicek tiap 2 menit. Permintaannya satu-satu, biar nggak ngebebanin server kampus.
 
 Siapa pun yang bisa pakai akun Mac atau Windows lu juga bisa lihat isi widgetnya. Jangan dipasang di laptop bareng.
 
@@ -84,6 +100,8 @@ Siapa pun yang bisa pakai akun Mac atau Windows lu juga bisa lihat isi widgetnya
 | "Edunex lagi mati" | Servernya nggak ngejawab. Widget nyoba lagi sendiri tiap 30 menit. |
 | "SIX minta lu ngisi Pengkinian Data Induk dulu" | Isi dulu di website SIX, terus klik kanan dan pilih **Perbarui jadwal sekarang**. |
 | "Halaman SIX berubah" atau "Data Edunex berubah" | Website-nya diubah dan widget belum ngikutin. Laporin lewat Issues. |
+| Tombol **Tandai hadir** nggak muncul | Berarti di SIX juga belum nyala, atau kelasnya nggak punya tombol. Tunggu paling lama 2 menit, terus cek di SIX. |
+| "Hitungan hadir lu di SIX belum nambah" | Tombolnya udah dipencet, tapi SIX belum nyatet. Klik **Cek di SIX** dan pastiin sendiri. |
 | Jadwal kosong padahal ada kelas | Cek dulu di SIX. Kalau di sana ada, laporin lewat Issues. |
 
 Pas ngelapor, tulis versi macOS atau Windows dan jenis laptop lu. **Jangan kirim NIM, password, atau screenshot yang ada data pribadinya.** Halaman Issues bisa dilihat semua orang.
@@ -99,6 +117,8 @@ Pas ngelapor, tulis versi macOS atau Windows dan jenis laptop lu. **Jangan kirim
 ## Yang belum dites
 
 Sejauh ini baru dipakai di satu Mac (chip Apple, macOS 27) dengan satu akun mahasiswa. Versi buat Mac Intel dan macOS 14 sampai 26 ada di zip yang sama, tapi belum pernah dicoba di Mac aslinya.
+
+Tandai hadir dan ngumpulin tugas **baru dites lawan SIX dan Edunex tiruan**. Bentuk tombol hadir SIX yang asli belum pernah bisa dicoba, karena cuma muncul pas ada kelas. Sampai ada yang mastiin, cek lagi di SIX atau Edunex setelah pakai dua fitur ini.
 
 Versi Windows dites otomatis di Windows 11 (chip ARM) dan Windows Server 2025 (chip Intel/AMD, sekeluarga sama Windows 11 24H2), lawan SIX dan Edunex tiruan. Login ke akun ITB yang asli di Windows belum pernah dicoba. Kalau lu yang pertama, kabarin lewat Issues ya, berhasil atau nggak.
 
@@ -134,11 +154,13 @@ windows\uji.ps1       # semua tes; jangan pegang mouse dulu
 | `login.swift` | jendela login |
 | `sambungan.swift` | koneksi internet, Keychain, simpanan |
 | `six.swift`, `web/six.js` | ngambil dan baca jadwal |
+| `hadir.swift` | tandai hadir |
 | `edunex.swift` | ngambil dan baca tugas |
+| `kumpulin.swift` | ngumpulin tugas |
 | `web/index.html` | tampilan, dipakai Mac dan Windows |
 | `uji.swift`, `uji/` | tes |
 | `windows/` | versi Windows (C#), nama filenya ngikutin yang di atas; jendelanya di `Program.cs` |
 
 ## Lisensi
 
-[MIT](LICENSE). Cara baca halaman SIX dan contoh data di `uji/rekaman` berasal dari proyek Edunex Plus, juga [MIT](uji/rekaman/LICENSE). Nama ITB, SIX, dan Edunex milik pemiliknya masing-masing.
+[MIT](LICENSE). Cara baca halaman SIX, urutan ngumpulin tugas, dan contoh data di `uji/rekaman` berasal dari proyek Edunex Plus, juga [MIT](uji/rekaman/LICENSE). Nama ITB, SIX, dan Edunex milik pemiliknya masing-masing.

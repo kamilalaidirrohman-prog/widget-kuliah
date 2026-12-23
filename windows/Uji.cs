@@ -32,7 +32,7 @@ namespace WidgetKuliah
             try
             {
                 Pastiin("halaman kebuka", sukses);
-                switch (Env("UJI")) { case "tampil": await UjiTampil(); break; case "six": await UjiSix(); break; case "edu": await UjiEdu(); break; default: Pastiin("nama tes", false); break; }
+                switch (Env("UJI")) { case "tampil": await UjiTampil(); break; case "six": await UjiSix(); break; case "edu": await UjiEdu(); break; case "hadir1": case "hadir2": await UjiHadir(Env("UJI") == "hadir1"); break; case "kumpul": await UjiKumpul(); break; default: Pastiin("nama tes", false); break; }
             }
             catch (Exception e) { Pastiin("nggak ada yang meledak", false, e.ToString()); }
             log.Dispose(); baki.Visible = false;
@@ -241,6 +241,120 @@ namespace WidgetKuliah
             var app = semua.Where(x => (string)x[1] != "/login").ToList();   // /login = Edunex ngecek internetnya nyala
             Pastiin("cek internet tanpa kuki", semua.Where(x => (string)x[1] == "/login").All(x => (string)x[3] == "")); var sela = app.Zip(app.Skip(1), (a, b) => Convert.ToDouble(b[2]) - Convert.ToDouble(a[2])).ToList();
             Pastiin("jarak minimal 2 detik", sela.Count > 10 && sela.Min() >= 1.98, sela.Min().ToString("0.00")); Pastiin("cuma kuki SIX yang dibawa", app.All(x => (string)x[3] == "khongguan=abc123"), string.Join(" ", app.Where(x => (string)x[3] != "khongguan=abc123").Select(x => x[1] + "=" + x[3])));
+        }
+
+        /// Tandai hadir lawan SIX tiruan yang tombolnya ngirim formulir beneran.
+        async Task UjiHadir(bool pertama)
+        {
+            const string id = "2194341"; var S = Six.Asal;
+            Task<string> Hd() => Js("return (document.querySelector('.hd')?.innerText||'-').replace(/\\n+/g,' / ')");
+            async Task Baca() { foreach (var h in six.Hadir.Values) h.dicek = 0; await six.CekHadir(); }
+            async Task Tombol(string t) { await Server(S + "/_tombol/" + t); six.KosonginHadir(); await Baca(); }
+            Task P(string p) => Js("document.querySelector('[data-p=" + p + "]').click();return 1");
+            Task<string> Tekan() => Server(S + "/_tekan");
+            string K() => six.Hadir.TryGetValue(id, out var h) ? h.keadaan : "-";
+            async Task Ya() { await P("tanya"); await P("ya"); await Tunggu(3, () => six.NgurusHadir); await Tunggu(60, () => !six.NgurusHadir); }
+            six.Sambungan.Jeda = 0.3;   // jarak 2 detiknya dites di UjiSix
+            six.Jendela.Tanya = (t, _) => { Pastiin("nggak ada pertanyaan dadakan", false, t); return false; };
+            await six.Masuk("khongguan=abc123"); await Tunggu(20, () => !six.Sibuk && !six.NgurusHadir);
+            Pastiin("jadwal siap", six.LagiJalan.Select(k => k.id).SequenceEqual(new[] { id }), six.Pesan);
+            if (pertama)
+            {
+                await Tombol("tutup"); Pastiin("tombol belum dibuka: nggak ada apa-apa", await Hd() == "-", K());
+                await Tombol("mati"); Pastiin("tombol dimatiin SIX: nggak ditampilin", await Hd() == "-", K());
+                await Tombol("buka"); Pastiin("tombol nyala: muncul", (await Hd()).Contains("Tandai hadir"), K()); await Gambar("hadir-buka");
+                await Baca(); await Baca(); Pastiin("nggak pernah mencet sendiri", await Tekan() == "0");
+                await P("tanya"); Pastiin("ditanya dulu", (await Hd()).Contains("beneran di kelasnya")); await Gambar("hadir-tanya");
+                await P("batal"); Pastiin("batal: nggak ada yang dikirim", await Tekan() == "0" && K() == "buka");
+                await P("tanya"); await P("ya"); Pastiin("lagi nandain", (await Hd()).Contains("Lagi nandain")); await Tunggu(3, () => six.NgurusHadir);
+                await six.Tandai(id); await six.Tandai(id);   // dipencet lagi pas masih jalan
+                await Tunggu(60, () => !six.NgurusHadir);
+                Pastiin("kecatet", K() == "beres" && (await Hd()).Contains("Udah kecatet di SIX"), await Hd()); Pastiin("kekirim sekali doang", await Tekan() == "1", await Tekan()); await Gambar("hadir-beres");
+                await six.Tandai(id); Pastiin("yang udah hadir nggak bisa dipencet lagi", await Tekan() == "1");
+                Pastiin("dibuka ulang tetap kecatet", new Six().Hadir[id].keadaan == "beres"); Pastiin("jendelanya ditutup", six.Jendela.Web == null);
+                await Tombol("telat"); await Ya(); Pastiin("hitungan belum nambah: nggak ngaku berhasil", K() == "ragu" && (await Hd()).Contains("belum nambah"), await Hd()); await Gambar("hadir-ragu");
+                Pastiin("yang ragu nggak dipencet ulang", await Tekan() == "1"); await Server(S + "/_hitung"); await Baca(); Pastiin("hitungannya nambah belakangan", K() == "beres");
+            }
+            else
+            {
+                var pesan = ""; six.Jendela.Tanya = (t, _) => { pesan = t; return false; };
+                await Tombol("tanya"); await Ya(); Pastiin("SIX nanya, dijawab batal", await Tekan() == "0" && K() == "buka" && pesan == "Yakin hadir?", pesan + " " + await Hd());
+                six.Jendela.Tanya = (_, __) => true; await Ya(); Pastiin("SIX nanya, dijawab lanjut", K() == "beres" && await Tekan() == "1", K());
+                await Tombol("tolak"); await Ya(); Pastiin("SIX nggak nyatet: dibilang belum berhasil", K() == "buka" && (await Hd()).Contains("Belum berhasil"), await Hd());
+                await Server(S + "/_tombol/asing"); await Ya(); Pastiin("SIX minta yang lain: ragu", K() == "ragu", await Hd());
+                await P("six"); Pastiin("jendela SIX kebuka", await Tunggu(10, () => six.Jendela.Jendela?.Visible == true && six.Jendela.Jendela.Left > -1000), six.Jendela.Jendela?.Text);
+                for (var i = 0; i < 200; i++) { try { if (six.Jendela.Web?.CoreWebView2 != null && await six.Jendela.Web.CoreWebView2.ExecuteScriptAsync("!!document.querySelector('#kode')&&!document.querySelector('#kode').click()") == "true") break; } catch (Exception e) when (e is InvalidOperationException || e is COMException) { } await Task.Delay(50); }
+                await Task.Delay(2000); six.Jendela.Tutup(); Pastiin("diberesin di jendela SIX: kecatet", await Tunggu(20, () => K() == "beres"), K());
+                await Tombol("buka"); await Server(S + "/_mode/500"); await Ya(); Pastiin("SIX mati: belum ada yang dipencet", K() == "buka" && await Tekan() == "0", await Hd());
+                await Server(S + "/_mode/habis"); await Ya(); Pastiin("sesi habis: diminta login lagi", six.Pesan == "habis" && six.Akun == null && await Tekan() == "0", six.Pesan);
+                await Server(S + "/_mode/biasa"); await six.Masuk("khongguan=abc123"); await Tombol("buka"); await Server(S + "/_mode/429"); await Baca();
+                var n = (await Server(S + "/_log")).Length; await Baca(); Pastiin("SIX minta jeda: berhenti nanya", six.Pesan == "jeda" && (await Server(S + "/_log")).Length == n, six.Pesan);
+            }
+            Pastiin("isi tanpa NIM dan kunci", !six.Isi.Contains("18299999") && !six.Isi.Contains("khongguan"));
+            six.Keluar(); Pastiin("keluar: catatannya bersih", six.Hadir.Count == 0 && !File.Exists(Path.Combine(Simpanan.Folder, "hadir.json")));
+        }
+
+        /// Ngumpulin tugas dari formulirnya, lawan Edunex tiruan yang bisa gagal di tiap langkah. File-nya dipasang lewat DevTools, sama kayak hasil milih file.
+        async Task UjiKumpul()
+        {
+            var S = Edunex.Api; var dir = Path.Combine(hasil, "berkas"); Directory.CreateDirectory(dir);
+            string B(string nama, int n = 5000) { var f = Path.Combine(dir, nama); File.WriteAllBytes(f, Enumerable.Repeat((byte)65, n).ToArray()); return f; }
+            Task<string> F() => Js("return (document.querySelector('.form')?.innerText||'-').replace(/\\n+/g,' / ')");
+            Task Buka(int id) => Js("if(open>=0)A.back();document.querySelector(`[data-t=\"${T.findIndex(t=>t[9]===" + id + ")}\"]`).click();return 1");
+            async Task Taruh(string f)
+            {
+                var c = web.CoreWebView2; var d = (Dictionary<string, object>)Json.Bebas(await c.CallDevToolsProtocolMethodAsync("DOM.getDocument", "{}"));
+                var q = (Dictionary<string, object>)Json.Bebas(await c.CallDevToolsProtocolMethodAsync("DOM.querySelector", Json.Tulis(new { nodeId = ((Dictionary<string, object>)d["root"])["nodeId"], selector = "#pick" })));
+                await c.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles", Json.Tulis(new { nodeId = q["nodeId"], files = new[] { f } })); await Task.Delay(150);
+            }
+            Task Teks(string s) => Js("$('txt').value=" + Json.Tulis(s) + ";$('txt').oninput({target:$('txt')});return 1");
+            async Task Kirimin() { await Js("document.querySelector('[data-a=ask]').click();document.querySelector('[data-a=yes]')?.click();return 1"); await Tunggu(1.5, () => edunex.Ngirim); await Tunggu(30, () => !edunex.Ngirim); await Task.Delay(100); await Tunggu(10, () => !edunex.Sibuk && !edunex.Ngirim); await Task.Delay(150); }
+            async Task<List<object[]>> Masuk() => ((object[])Json.Bebas(await Server(S + "/_kirim"))).Cast<object[]>().ToList();
+            string Jejak(List<object[]> l) => string.Join(", ", l.Select(x => x[0] + " " + System.Text.RegularExpressions.Regex.Replace((string)x[1], @"\d{3,}|/simpan/.*", "#")));
+            async Task<List<Dictionary<string, object>>> Jawab(int id) => ((object[])((Dictionary<string, object>)Json.Bebas(await Server(S + "/_tugas/" + id)))["answers"]).Cast<Dictionary<string, object>>().ToList();
+            async Task<bool> Terkumpul(int id) => (await Jawab(id)).Any(j => Convert.ToInt32(j["is_sent"]) == 1);
+            List<string> Nama(Dictionary<string, object> j) => ((object[])j["files"]).Cast<Dictionary<string, object>>().Select(x => (string)x["name"]).ToList();
+            async Task Pas(string n) => Pastiin("tombolnya kelihatan tanpa digulir: " + n, await Js("const c=document.querySelector('.form').getBoundingClientRect(),e=[...document.querySelectorAll('.aksi *')].map(x=>x.getBoundingClientRect());return e.length>0&&e.every(r=>r.bottom<=c.bottom+1&&r.top>=c.top-1&&r.right<=c.right+1)") == "true");
+
+            edunex.Sambungan.Jeda = 0.03; edunex.Sambungan.Batas = 4;
+            await Server(S + "/_mode/biasa"); await Tunggu(40, () => !edunex.Sibuk); await edunex.Masuk("aaa.bbb.ccc"); Pastiin("daftar siap", edunex.Daftar.tugas.Count == 13, edunex.Pesan);
+            foreach (var x in new[] { new[] { "3", "tugas kelompok" }, new[] { "8", "Belum bisa dikumpulin" }, new[] { "11", "udah ditutup" }, new[] { "10", "udah terkumpul" } })
+            { await Buka(int.Parse(x[0])); var g = await F(); Pastiin("tanpa formulir: " + x[1], g.Contains(x[1]) && await Js("return document.querySelectorAll('[data-a=ask],.drop').length") == "0", g); }
+
+            await Buka(1); await Pas("kosong"); await Gambar("kumpul-kosong");
+            await Taruh(B("Laporan módul 2.pdf", 3000000)); await Teks("Halo <b>Pak</b> & Bu\nbaris dua\n\nparagraf dua"); await Js("document.querySelector('[data-a=ask]').click();return 1"); await Pas("tanya"); await Gambar("kumpul-tanya");
+            Pastiin("sebelum dipastiin nggak ada yang dikirim", (await Masuk()).Count == 0);
+            await Js("window.PS=[];const h=hasilKumpul;window.hasilKumpul=x=>{if('persen' in x)PS.push(x.persen);h(x)};document.querySelector('[data-a=no]').click();return 1"); await Kirimin();
+            var l = await Masuk(); Pastiin("urutan kirimannya", Jejak(l) == "POST /blob-storage/sas, PUT #, POST /course/task/answers, PATCH /course/task/answers/#, DELETE /blob-storage//task/1/export", Jejak(l));
+            if (l.Count == 5)
+            {
+                Pastiin("kunci sesi nggak ikut ke gudang file", l[1][3] == null && (int)l[1][2] == 3000000 && (string)((Dictionary<string, object>)l[1][4])["x-ms-blob-type"] == "BlockBlob" && (string)((Dictionary<string, object>)l[1][4])["Content-Type"] == "application/pdf");
+                var nm = (string)((Dictionary<string, object>)((object[])((Dictionary<string, object>)Json.Bebas((string)l[0][5]))["files"])[0])["fileName"]; Pastiin("alamat simpannya", System.Text.RegularExpressions.Regex.IsMatch(nm, @"^\d{4}/101-Fisika-Dasar-IIA/470899-Modul-2:-Optik-Gelombang/task/9/\d{13}_Laporan-módul-2$"), nm);
+                Pastiin("isi kumpulinnya cuma satu tanda", (string)l[3][5] == "{\"data\":{\"attributes\":{\"is_sent\":1}}}", (string)l[3][5]);
+            }
+            var a = await Jawab(1); Pastiin("jawabannya satu, isinya benar", a.Count == 1 && (string)a[0]["answer"] == "<p>Halo &lt;b&gt;Pak&lt;/b&gt; &amp; Bu<br>baris dua</p><p>paragraf dua</p>" && Nama(a[0]).SequenceEqual(new[] { "Laporan módul 2.pdf" }), (string)a[0]["answer"]);
+            var f = await F(); Pastiin("di layar: terkumpul", f.Contains("Terkumpul. Barusan dicek ulang"), f); await Gambar("kumpul-beres"); var ps = await Js("return PS.join(' ')"); Pastiin("kemajuannya kelihatan", ps.Contains("100") && ps.EndsWith("-1"), ps);
+
+            await Buka(2); await Taruh(B("Tugas 3.pdf")); await Teks("Terlampir");
+            foreach (var x in new[] { new[] { "sas", "nggak ngerespons" }, new[] { "asing", "Kumpulin lewat webnya" }, new[] { "unggah", "gagal diunggah" }, new[] { "draf", "Edunex nolak" } })
+            { await Server(S + "/_gagal/" + x[0]); await Kirimin(); f = await F(); l = await Masuk(); Pastiin("gagal " + x[0], f.Contains(x[1]) && f.Contains("Tugas 3.pdf") && f.ToLower().Contains("belum ada yang dikumpulin") && (await Jawab(2)).Count == 0, f); }
+            await Pas("gagal"); await Gambar("kumpul-gagal");
+            await Server(S + "/_gagal/kirim"); await Kirimin(); f = await F(); Pastiin("gagal pas ngumpulin: dibilang masih draf", f.Contains("udah kesimpen jadi draf") && f.Contains("Dari draf lu di Edunex") && !await Terkumpul(2), f); await Pas("draf"); await Masuk();
+            await Server(S + "/_gagal/kirimputus"); await Kirimin(); l = await Masuk(); a = await Jawab(2); f = await F(); Pastiin("jawaban server hilang, tapi masuk", await Terkumpul(2) && f.Contains("Terkumpul") && a.Count == 1 && Nama(a[0]).Count == 1, f); Pastiin("file nggak dikirim dua kali", Jejak(l) == "PATCH /course/task/answers/#, DELETE /blob-storage//task/2/export", Jejak(l));
+            await Server(S + "/_gagal/drafputus"); await Buka(5); await Taruh(B("Telat.zip")); await Teks("Maaf telat"); await Kirimin(); a = await Jawab(5); Pastiin("jawaban draf hilang: nggak jadi dobel", a.Count == 1 && await Terkumpul(5), a.Count.ToString());
+            await Server(S + "/_gagal/"); await Buka(7); f = await F(); Pastiin("draf dari website kebaca", f.Contains("lama.pdf") && await Js("return $('txt').value") == "Draf lama", f);
+            await Server(S + "/_ubah/7"); await Kirimin(); f = await F(); Pastiin("draf berubah di tempat lain: berhenti", f.Contains("baru aja berubah") && !await Terkumpul(7), f); await Masuk();
+            await Kirimin(); l = await Masuk(); a = await Jawab(7); Pastiin("draf utuh langsung dikumpulin", await Terkumpul(7) && (string)a[0]["answer"] == "<p>Diubah di web</p>" && Jejak(l).StartsWith("PATCH /course/task/answers/77, DELETE"), Jejak(l));
+            await Buka(6); await Taruh(B("Revisi.docx")); await Teks("Udah direvisi"); await Server(S + "/_gagal/bohong"); await Kirimin(); f = await F(); Pastiin("server bilang oke padahal nggak", f.Contains("belum terkumpul") && !await Terkumpul(6), f);
+            await Js("document.querySelector('[data-a=lepas]').click();return 1"); await Server(S + "/_gagal/tolak"); await Taruh(B("Revisi 2.docx")); await Kirimin(); f = await F(); a = await Jawab(6); Pastiin("ditolak: draf isinya file baru aja", f.Contains("kode 422") && Nama(a[0]).SequenceEqual(new[] { "Revisi 2.docx" }), f);
+            await Server(S + "/_gagal/"); await Kirimin(); Pastiin("dicoba lagi: masuk", await Terkumpul(6));
+            await Buka(9); await Teks("Jawaban di sini"); await Kirimin(); Pastiin("tugas tanpa wajib file", await Terkumpul(9));
+            await Buka(4); await Teks("x"); await Taruh(B("jahat.exe")); Pastiin("jenis file ditolak", (await F()).Contains("nggak nerima jenis file"));
+            var h2 = B("hilang.pdf"); await Taruh(h2); File.Delete(h2); await Masuk(); await Kirimin(); f = await F(); Pastiin("file keburu dihapus", f.Contains("nggak bisa dibaca") && (await Masuk()).Count == 0, f);
+            await Taruh(B("ada.pdf")); await Server(S + "/_gagal/hilang"); await Kirimin(); f = await F(); Pastiin("server mati pas dicek ulang: bilang nggak tahu", f.Contains("Pastiin di Edunex dulu"), f);
+            await Server(S + "/_gagal/"); await Server(S + "/_mode/biasa"); edunex.Berikutnya = DateTime.MinValue; await edunex.Perbarui(); await Task.Delay(150); f = await F(); Pastiin("server hidup lagi: ketahuan udah masuk", f.Contains("udah terkumpul"), f);
+            Pastiin("nggak bisa disusupi", await Js("return String(window.bobol)+document.querySelectorAll('img').length") == "undefined0"); Pastiin("isi tanpa NIM dan kunci", !edunex.Isi.Contains("18299999") && !edunex.Isi.Contains("aaa.bbb"));
+            await edunex.Keluar(); Pastiin("belum login: ditolak", (await edunex.Kumpulin(new Kiriman { Id = 3, Teks = "x" }, _ => { })).hasil == "gagal");
         }
 
         async Task UjiEdu()
