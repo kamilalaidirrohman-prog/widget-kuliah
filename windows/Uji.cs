@@ -109,7 +109,7 @@ namespace WidgetKuliah
             await Gerak(await Titik("[data-d=\"5\"]"));
             Pastiin("kursor nyorot walau nggak aktif", await Js("return W8(()=>document.querySelector('[data-d=\"5\"]').classList.contains('sorot'))") == "true");
             await Gerak(await Titik("#task .t"));
-            Pastiin("kursor di tugas: jam jadi sisa waktu", await Js("const g=s=>getComputedStyle(document.querySelector('#task .t '+s));return W8(()=>+g('.pa').opacity===1&&g('.rl span').transform.endsWith('-18)')&&+g('.b2 .s').opacity===1)") == "true", await Js("return document.querySelector('#task .t').innerText"));
+            Pastiin("kursor di tugas: jam jadi sisa waktu", await Js("const t=document.querySelector('#task .t');return W8(()=>getComputedStyle(t.querySelector('.z .wk')).transform.endsWith('-20)')&&getComputedStyle(t).backgroundColor!=='rgba(0, 0, 0, 0)')") == "true", await Js("return document.querySelector('#task .t').innerText"));
             Layar("layar-kursor");
             await Gerak(new Point(5, 5));
             Pastiin("kursor pergi", await Js("return W8(()=>!document.querySelector('.sorot'))") == "true");
@@ -493,8 +493,9 @@ namespace WidgetKuliah
             Pastiin("jendela login", await Tunggu(10, () => loginEdunex.Jendela?.Visible == true)); Pastiin("halaman login", await TekanM(loginEdunex));
             Pastiin("login beres", await Tunggu(10, () => loginEdunex.Jendela == null && edunex.Akun != null));
             Pastiin("tugas datang", await Tunggu(20, () => !edunex.Sibuk && edunex.Daftar.waktu > 0) && edunex.Daftar.tugas.Count == 13, edunex.Pesan + " " + edunex.Daftar.tugas.Count);
-            await Task.Delay(900); Pastiin("daftar", (await Kanan()).StartsWith("9 belum dikumpulkan"), await Kanan()); await Gambar("edu-daftar");
+            await Task.Delay(900); Pastiin("daftar", (await Kanan()).StartsWith("9 ||"), await Kanan()); await Gambar("edu-daftar");
             Pastiin("urutan", await Js("return T.map(t=>t[9]).join(' ')") == "5 1 2 3 4 6 7 8 9 11 10");
+            edunex.Dibuang = new[] { 5 }; IsiMenu(); var balikin = menu.Items.OfType<ToolStripMenuItem>().FirstOrDefault(x => x.Text == "Kembalikan 1 tugas yang dihapus"); balikin?.PerformClick(); IsiMenu(); Pastiin("menu: kembalikan", balikin != null && edunex.Dibuang.Length == 0 && !menu.Items.OfType<ToolStripMenuItem>().Any(x => x.Text.StartsWith("Kembalikan")));
             await Js("document.querySelector(`[data-t=\"${T.findIndex(t=>t[9]===1)}\"]`).click();return 1"); Pastiin("rinci", (await Js("return document.querySelector('.form').innerText")).Contains("Kerjakan soal 1–5.")); await Gambar("edu-rinci");
             await edunex.Perbarui(); Pastiin("rinci tetap kebuka", await Js("return open>=0&&T[open][9]===1") == "true"); await Js("document.querySelector('[data-a=back]').click();return 1");
             Pastiin("nggak bisa disusupi", await Js("return String(window.bobol)+document.querySelectorAll('img').length") == "undefined0");

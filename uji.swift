@@ -108,7 +108,7 @@ extension App {
         func buang() -> [Int] { (Simpanan.baca("dibuang") ?? [Int]()).sorted() }
         if tahap == "ingat" {
             cek("setelah dibuka ulang tetap kehapus", await utama() == "5 6 2 1" && buang() == [3, 4], await kanan())
-            await klik("[data-h=balik]")
+            cek("menu: kembalikan", menu("Kembalikan 2 tugas yang dihapus"))
             cek("balikin", await js("return await W8(()=>q('[data-h=buka]'))") == "1"); _ = await tunggu(2) { buang().isEmpty }
             cek("balikin kesimpen", buang().isEmpty)
             await klik("[data-h=buka]"); _ = await js("return await W8(()=>q('.lm'))"); await klik(".lm .lnk")
@@ -124,7 +124,7 @@ extension App {
         sorot.tampak = { _ in true }
         func gerak(_ p: NSPoint) { sorot.posisi = { [panel] in panel!.convertPoint(toScreen: p) } }   // kursor pura-pura, yang beneran punya lu nggak digerakin
         _ = await tunggu(10) { !self.edunex.sibuk }   // habis ini daftarnya nggak digambar ulang lagi
-        let hov = "const g=s=>getComputedStyle(q('#task .t '+s)),nyala=()=>+g('.pa').opacity===1&&g('.rl span').transform.endsWith('-18)')&&+g('.b2 .s').opacity===1,mati=()=>+g('.pa').opacity===0&&g('.rl span').transform==='none'"
+        let hov = "const g=s=>getComputedStyle(q('#task .t '+s)),kotak=()=>getComputedStyle(q('#task .t')).backgroundColor!=='rgba(0, 0, 0, 0)',nyala=()=>kotak()&&g('.z .wk').transform.endsWith('-20)'),mati=()=>!kotak()&&g('.z .wk').transform==='none'"
         for tema in ["light", "dark"] {
             panel.orderOut(nil); panel.orderFrontRegardless(); cek("nggak aktif \(tema)", !panel.isKeyWindow)
             _ = await js("document.documentElement.dataset.theme='\(tema)';paint();return 1")
@@ -145,7 +145,7 @@ extension App {
         // tugas dibuka: panelnya melebar nutupin jadwal, Esc nutup lagi asal nggak ada isian
         let lebar = "const lb=()=>Math.round(q('#kt').getBoundingClientRect().width),tutup=()=>getComputedStyle(q('#ks')).visibility==='hidden',esc=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"
         _ = await js("if(q('[data-h=tutup]'))q('[data-h=tutup]').click();return 1")
-        cek("urutan kelompok", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')") == "Terlambat, masih diterima|Masih lama", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')"))
+        cek("urutan kelompok", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')") == "Terlambat|Berikutnya", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')"))
         await klik("[data-t=\"0\"]")
         cek("melebar nutupin jadwal", await js("\(lebar);return await W8(()=>lb()===639&&tutup())") == "1", await js("\(lebar);return lb()+' '+tutup()"))
         cek("absen kebuka: ada di atas formulir, isian aman", await js("F.text='jangan ilang';draw();const h=D[0][3];D[0][3]=[['Kelas uji',0,24,'9024','Kuliah','uji']];S.hadir={...S.hadir,uji:['buka','']};absen();const b=q('#absen [data-p=tanya]');b?.click();const r=!!b&&!!q('#absen [data-p=ya]')&&q('#txt').value==='jangan ilang';q('#absen [data-p=batal]')?.click();D[0][3]=h;S.hadir={};drawDay();return r&&!q('#absen').innerText") == "1")
@@ -156,7 +156,7 @@ extension App {
         cek("teks nggak kepotong", k == "", k)
         await klik(".btn[data-h=semua]")
         cek("hapus semua kesimpen", await tunggu(4) { buang() == [3, 4] }, "\(buang())")
-        cek("tombol balikin", await js("return await W8(()=>/Kembalikan 2/.test(q('#task .ft').innerText))") == "1", await kanan())
+        cek("panelnya tetap satu baris di bawah", await js("return await W8(()=>q('#task .ft').offsetHeight<48&&!q('[data-h=buka]'))") == "1", await kanan())
         await gambar("kehapus", out)
         return beres
     }
@@ -483,6 +483,13 @@ extension App {
     func titik(_ pilih: String) async -> NSPoint {
         let a = await js("const r=document.querySelector(`\(pilih)`).getBoundingClientRect();return (r.left+r.width/2)+' '+(r.top+r.height/2)").split(separator: " ").compactMap { Double($0) }
         return NSPoint(x: a[0] * skala, y: panel.frame.height - a[1] * skala)
+    }
+    /// Buka menu klik kanan, terus pencet yang judulnya persis segini.
+    func menu(_ judul: String) -> Bool {
+        let m = NSMenu(); m.autoenablesItems = false
+        web.willOpenMenu(m, with: NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+        guard let i = m.items.firstIndex(where: { $0.title == judul }) else { return false }
+        m.performActionForItem(at: i); return true
     }
     func mouse(_ t: NSEvent.EventType, _ p: NSPoint) {
         panel.sendEvent(NSEvent.mouseEvent(with: t, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: t == .leftMouseUp ? 0 : 1)!)

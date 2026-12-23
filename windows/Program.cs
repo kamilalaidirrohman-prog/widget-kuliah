@@ -227,6 +227,7 @@ namespace WidgetKuliah
             if (edunex.Akun != null) { Baris("Perbarui tugas sekarang", () => Jalan(edunex.Perbarui())); Baris("Keluar dari Edunex", () => Jalan(edunex.Keluar())); }
             else if (edunex.Pesan == "mati" || edunex.Pesan == "offline") Baris("Periksa Edunex sekarang", () => Jalan(edunex.Perbarui()));
             else Baris("Login ke Edunex", loginEdunex.Buka);
+            var umpet = edunex.Daftar.tugas.Count(t => edunex.Dibuang.Contains(t.id)); if (umpet > 0) Baris($"Kembalikan {umpet} tugas yang dihapus", () => { edunex.Dibuang = new int[0]; KirimTugas(); });
             Garis();
             Baris("Buka otomatis saat Windows dinyalakan", () => Otomatis = !Otomatis, Otomatis);
             Baris("Keluar dari Widget Kuliah", Selesai);

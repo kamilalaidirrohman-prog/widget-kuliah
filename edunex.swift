@@ -29,6 +29,8 @@ struct DaftarTugas: Codable { var tugas: [Tugas] = [], gagal: [String] = [], wak
     private(set) var daftar = DaftarTugas()
     /// Tugas telat lama yang dihapus dari widget. Cuma catatan di Mac ini, di Edunex nggak ada yang berubah.
     var dibuang: [Int] = Simpanan.baca("dibuang") ?? [] { didSet { Simpanan.tulis(dibuang, "dibuang") } }
+    /// Yang dihapus dari widget dan masih ada di Edunex.
+    var umpet: Int { let b = Set(dibuang); return daftar.tugas.filter { b.contains($0.id) }.count }
     private(set) var pesan = "", sibuk = false, dicek: Date?
     var lagi: (id: Int, token: String)?   // tugas yang lagi dikumpulin, dan akun yang ngumpulin
     var ngirim: Bool { lagi != nil }     // daftarnya jangan diperbarui di tengah

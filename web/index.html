@@ -69,26 +69,20 @@ body:not(.gerak) :is(.cloud,.kite){animation-play-state:paused}
 .hd .btn{display:flex;align-items:center;gap:8px}
 
 /* tugas */
-.th{display:flex;justify-content:space-between;align-items:center;padding:4px 0;min-height:56px}
-.pile{position:relative;width:64px;height:48px;margin-right:4px}
-.sheet{position:absolute;left:14px;top:4px;width:32px;height:40px;border-radius:4px;background:repeating-linear-gradient(#fdfbf5 0 5px,#cfd3d6 5px 6px);border:4px solid #fdfbf5;box-shadow:0 0 0 1px #17181a2e;transform:translate(var(--x),0) rotate(var(--r));transition:transform .25s cubic-bezier(.16,1,.3,1),opacity .6s ease-in}
-.sheet.gone{transform:translate(90px,-120px) rotate(60deg);opacity:0}
-/* tiap tugas satu kotak, dikelompokin per waktu. Kelompoknya nyatu, sudut bulatnya cuma di ujung. */
+.th{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0 12px}.th .s{font-size:16px}
+/* tiap tugas dua baris: judul, terus matkulnya. Kelompoknya dipisah jarak, kotaknya baru muncul pas kursor di situ. */
 #task li{border:0}#task ul{-webkit-mask:linear-gradient(#000 calc(100% - 10px),#0000)}
-.gp{font-size:12px;font-weight:500;color:var(--sub);padding:6px 0 3px;line-height:16px}.gp:first-child{padding-top:0}
-.t{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:10px;align-items:center;width:100%;min-height:48px;padding:3px 11px 3px 6px;margin-bottom:2px;background:var(--tile);border:1px solid transparent;border-radius:4px;transition:background var(--e),border-color var(--e),transform .1s}
-.gp+li .t{border-top-left-radius:14px;border-top-right-radius:14px}:is(li:has(+.gp),li:last-child) .t{border-bottom-left-radius:14px;border-bottom-right-radius:14px;margin-bottom:0}
-.t .n{padding-right:16px}
-.dn{width:38px;height:38px;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--edge);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:13px;color:var(--sub);transition:transform var(--e)}.dn b{font-size:17px;line-height:18px;font-weight:600;color:var(--ink)}
-.hot .dn{background:var(--duebg);box-shadow:none}.hot :is(.dn,.dn b,.rl){color:var(--due)}.ok .dn{color:var(--ok)}
-:is(.ok,.tutup) :is(.n,.rl,.dn b){color:var(--sub);font-weight:400}
-.b2{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:18px}.b2 .s{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* kursor di tugas: jamnya muter jadi sisa waktu. Judul sama matkulnya diam. */
-.rl{flex:none;height:18px;overflow:hidden;text-align:right;font-weight:500}.rl span{display:block;height:18px;white-space:nowrap;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
-.pa{position:absolute;right:11px;top:9px;opacity:0;transform:translateX(-5px);transition:opacity .12s,transform var(--e)}
-.t:is(.sorot,:focus-visible){background:var(--card);border-color:var(--ink)}.t:active{transform:scale(.985)}
-.t:is(.sorot,:focus-visible) .pa{opacity:1;transform:none}.t:is(.sorot,:focus-visible) .dn{transform:rotate(-4deg) scale(1.05)}
-.t:is(.sorot,:focus-visible) .rl span:not(:only-child){transform:translateY(-18px)}
+.gp{font-size:12px;color:var(--sub);padding:12px 0 4px;line-height:16px}.gp:first-child{padding-top:0}
+.t{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;align-items:center;width:100%;min-height:52px;padding:4px 8px 4px 4px;border-radius:14px;transition:background var(--e),transform .1s}
+.t .n{line-height:22px}.t :is(.n,.z span){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dn{width:40px;height:40px;border-radius:11px;background:var(--tile);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:13px;color:var(--sub);transition:transform var(--e),background var(--e)}.dn b{font-size:17px;line-height:18px;font-weight:600;color:var(--ink)}
+.hot .dn{background:var(--duebg)}.hot :is(.dn,.dn b,.z .wk){color:var(--due)}.ok .dn{color:var(--ok)}
+:is(.ok,.tutup) :is(.n,.dn b){color:var(--sub);font-weight:400}
+/* kursor di tugas: matkulnya muter jadi sisa waktu */
+.z{display:block;height:20px;overflow:hidden;font-size:13px;line-height:20px;color:var(--sub)}.z span{height:20px;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.z .wk{color:var(--ink)}
+.t:is(.sorot,:focus-visible){background:var(--tile)}.t:active{transform:scale(.985)}
+.t:is(.sorot,:focus-visible) .dn{transform:rotate(-4deg)}.t:not(.hot):is(.sorot,:focus-visible) .dn{background:var(--card)}
+.t:is(.sorot,:focus-visible) .z span{transform:translateY(-20px)}
 /* tugas dibuka: panelnya melebar ke kiri nutupin jadwal. Isinya selebar tetap, jadi nggak ada baris yang loncat pas melebar. */
 #kt{position:relative;z-index:1;transition:margin-left .34s cubic-bezier(.3,.9,.25,1)}.lebar #kt{margin-left:calc(-100% - 8px);overflow:clip}
 #ks{transition:opacity .2s,transform .34s cubic-bezier(.3,.9,.25,1),visibility 0s}.lebar #ks{opacity:0;transform:translateX(-24px);visibility:hidden;transition-delay:0s,0s,.2s}
@@ -103,7 +97,6 @@ body:not(.gerak) :is(.cloud,.kite){animation-play-state:paused}
 .ur{flex:0 1 auto;min-height:63px;padding-bottom:10px;white-space:pre-line;overflow-y:auto;-webkit-user-select:text;overflow-wrap:anywhere}
 .row{margin-top:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .good{color:var(--ok);font-weight:500}.err{color:var(--due)}
-.card:has(.t:is(.sorot,:focus-visible)) .sheet:nth-child(2):not(.gone){transform:translate(14px,-5px) rotate(16deg)}
 /* telat lebih dari seminggu */
 .lh{display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
 .lh .bk{padding:0;display:flex;align-items:center;gap:8px;min-height:40px;font-weight:500}.lh .bk svg{transition:transform var(--e)}.lh .bk.sorot svg{transform:translateX(3px)}
@@ -119,13 +112,13 @@ body:not(.gerak) :is(.cloud,.kite){animation-play-state:paused}
 .file{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .file>span{min-width:0}.file b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 label{display:block;font-weight:500}textarea{display:block;width:100%;height:64px;margin-top:4px;resize:none;font:inherit;color:inherit;background:var(--card);border:1px solid var(--sub);border-radius:12px;padding:8px 12px;-webkit-user-select:text}
-@media(prefers-reduced-motion:reduce){.days::before,.sheet,.t,.t *,.lh .bk svg,#kt,#ks{transition:none}.cloud,.kite,.walk .leg{animation:none}}
+@media(prefers-reduced-motion:reduce){.days::before,.t,.t *,.lh .bk svg,#kt,#ks{transition:none}.cloud,.kite,.walk .leg{animation:none}}
 </style></head><body>
 <main>
  <section class="w" aria-label="Widget kuliah">
   <div class="scene" id="scene"><svg id="art" aria-hidden="true"></svg><div class="hero"><h2 id="dt"></h2><p class="big"><b id="bg"></b><span id="pl"></span></p><p id="sum"></p></div><input class="scrub" id="sc" type="range" min="360" max="1140" step="5" aria-label="Lihat jam lain"><button class="peek" id="pk" hidden>Kembali ke sekarang</button></div>
   <div class="card" id="ks"><div class="days" id="days"></div><div id="cls" style="display:contents"></div></div>
-  <div class="card" id="kt"><div id="isi"><div class="th" id="th"><div><h2>Tugas</h2><p class="s" id="tsum"></p></div><div class="pile" aria-hidden="true"><i class="sheet" style="--x:-9px;--r:-11deg"></i><i class="sheet" style="--x:8px;--r:9deg"></i><i class="sheet" style="--x:-3px;--r:-4deg"></i><i class="sheet" style="--x:2px;--r:3deg"></i></div></div><div id="absen"></div><div id="task" style="display:contents"></div></div></div>
+  <div class="card" id="kt"><div id="isi"><div class="th" id="th"><h2>Tugas</h2><span class="s" id="tsum"></span></div><div id="absen"></div><div id="task" style="display:contents"></div></div></div>
  </section>
  <input type="file" id="pick" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png">
  <p id="live" role="status" style="position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
@@ -150,26 +143,25 @@ const bln=d=>d.getDate()+' '+BL[d.getMonth()].slice(0,3),tglT=d=>HR[d.getDay()].
 // jam terakhir diperbarui, pakai tanggal kalau bukan hari ini
 const kapan=ms=>{if(!ms)return'';const d=new Date(ms);return(d.toDateString()===new Date().toDateString()?'':bln(d)+' ')+jamT(d)};
 const teks=h=>(new DOMParser().parseFromString(h.replace(/<(br|\/p|\/li|\/div)\b[^>]*>/gi,'$&\n'),'text/html').body.textContent||'').replace(/[ \t\u00a0]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
-let BUANG=new Set(),umpet=0,buka=false;   // BUANG: id tugas lama yang dihapus dari widget (disimpen aplikasinya), umpet: berapa yang lagi nggak ditampilin
+let BUANG=new Set(),buka=false;   // BUANG: id tugas lama yang dihapus dari widget (disimpen aplikasinya, dibalikin dari menunya)
 const pjg=d=>hari(d)+' '+jamT(d),wkt=d=>tglT(d)+' '+jamT(d);
 const sisa=ms=>{const m=Math.abs(ms)/6e4,x=m<60?Math.max(1,Math.round(m))+' menit':m<2880?Math.round(m/60)+' jam':Math.floor(m/1440)+' hari';return ms<0?'Terlambat '+x:x+' lagi'};
-function susunTugas(){umpet=0;const n=Date.now(),mg=7*864e5,hr=d=>Math.round((new Date(d).setHours(12,0,0,0)-new Date().setHours(12,0,0,0))/864e5);
+function susunTugas(){const n=Date.now(),mg=7*864e5,hr=d=>Math.round((new Date(d).setHours(12,0,0,0)-new Date().setHours(12,0,0,0))/864e5);
  const x=U.tugas.map(t=>{const d=t.tenggat?new Date(t.tenggat):null,lewat=d&&t.tenggat<n,tutup=t.tutup||(lewat&&!t.telat),h=d?hr(d):0;
   // yang udah beres atau ketutup cuma tampil seminggu
   if(t.terkumpul){const k=t.dikumpul&&new Date(t.dikumpul);return(Math.max(t.dikumpul||0,t.tenggat||0)<n-mg)?0:[2,-(t.dikumpul||0),[t.matkul,t.nama,'Terkumpul',k?tglT(k):'','ok',t.kelompok,(t.berkas||[]).join(', '),t.uraian,k?'terkumpul '+wkt(k):'terkumpul',t.id,k?'Dikumpulkan '+pjg(k):'Sudah terkumpul','Terkumpul',0,t]]}
   if(tutup)return lewat&&t.tenggat<n-mg?0:[1,-(t.tenggat||0),[t.matkul,t.nama,'Ditutup',d?tglT(d):'','tutup',t.kelompok,0,t.uraian,d?'ditutup '+wkt(d):'sudah ditutup',t.id,d?'Ditutup '+pjg(d):'Sudah ditutup','Ditutup',0,t]];
   const lama=t.mulai&&t.mulai>n,a=lewat?['Terlambat','masih diterima']:d?[h===0?'Hari ini':h===1?'Besok':h<7?HR[d.getDay()].slice(0,3)+' '+d.getDate():bln(d),jamT(d)]:['Bebas','tanpa tenggat'];
   if(t.balik)a[1]='dikembalikan, '+a[1];else if(lama)a[1]='dibuka '+tglT(new Date(t.mulai));
-  const tua=lewat&&!t.balik&&t.tenggat<n-mg;if(tua&&BUANG.has(t.id)){umpet++;return 0}
+  const tua=lewat&&!t.balik&&t.tenggat<n-mg;if(tua&&BUANG.has(t.id))return 0
   return[tua?3:0,tua?-t.tenggat:t.tenggat||Infinity,[t.matkul,t.nama,...a,lewat||(d&&h<=0)?'hot':'',t.kelompok,0,t.uraian,d?`tenggat ${wkt(d)}${lewat?', terlambat tetapi masih diterima':''}${t.balik?'. Dikembalikan dosen, perlu dikumpulkan lagi.':''}`:'tanpa tenggat',t.id,d?'Tenggat '+pjg(d):'Tanpa tenggat',d?sisa(t.tenggat-n):'Bebas',tua,t]]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||(a[1]===b[1]?0:a[1]<b[1]?-1:1)).map(a=>a[2]);
  const id=open>=0&&T[open]?.[9];T.splice(0,T.length,...x);if(open>=0)open=T.findIndex(t=>t[9]===id)}
 // kelompok waktunya, urutannya sama kayak urutan T
-const kel=t=>{const d=t[13].tenggat;return t[4]==='ok'?'Sudah terkumpul':t[4]==='tutup'?'Ditutup':t[2]==='Terlambat'?'Terlambat, masih diterima':!d?'Tanpa tenggat':t[2]==='Hari ini'||t[2]==='Besok'?'Sampai besok':'Masih lama'};
-const PANAH='<svg class="pa" width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg>';
+const kel=t=>{const d=t[13].tenggat;return t[4]==='ok'?'Sudah terkumpul':t[4]==='tutup'?'Ditutup':t[2]==='Terlambat'?'Terlambat':!d?'Tanpa tenggat':t[2]==='Hari ini'||t[2]==='Besok'?'Sampai besok':'Berikutnya'};
 // satu tugas. Tanggalnya di kiri: hari kalau masih seminggu ini, bulan kalau lebih jauh
 function baris(t,i){const r=t[13],ok=t[4]==='ok',d=r.tenggat&&new Date(r.tenggat),dekat=d&&Math.abs(r.tenggat-Date.now())<6*864e5;
- const kn=t[12]?[]:ok?['Terkumpul',t[3]]:t[4]==='tutup'?['Ditutup']:r.balik?['Dikembalikan',d&&t[11]]:!d?(t[3]==='tanpa tenggat'?[]:[t[3]]):t[2]==='Terlambat'?[t[11]]:[t[3],t[11]];
- return`<button class="t ${t[4]}" data-t="${i}" aria-label="${esc([t[1],t[0],t[10],ok||t[4]==='tutup'||!d?'':t[11]].filter(Boolean).join(', '))}"><span class="dn">${ok?CEK:d?(dekat?HR[d.getDay()]:BL[d.getMonth()]).slice(0,3)+`<b>${d.getDate()}</b>`:'Bebas'}</span><span><span class="n">${esc(t[1])}</span><span class="b2"><span class="s">${esc(t[0])}</span>${kn[0]?`<span class="rl">${kn.filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}</span></span>${PANAH}</button>`}
+ const wk=ok?t[3]?'Dikumpulkan '+t[3]:'Terkumpul':t[4]==='tutup'?t[10]:r.mulai>Date.now()?'Dibuka '+pjg(new Date(r.mulai)):!d?t[10]:t[2]==='Terlambat'?t[11]:t[11]+', '+jamT(d);
+ return`<button class="t ${t[4]}" data-t="${i}" aria-label="${esc([t[1],t[0],r.balik&&'dikembalikan dosen',t[10],ok||t[4]==='tutup'||!d?'':t[11]].filter(Boolean).join(', '))}"><span class="dn">${ok?CEK:d?(dekat?HR[d.getDay()]:BL[d.getMonth()]).slice(0,3)+`<b>${d.getDate()}</b>`:'Bebas'}</span><span><span class="n">${esc(t[1])}</span><span class="z"><span>${r.balik&&!ok?'Dikembalikan, ':''}${esc(t[0])}</span><span class="wk">${esc(wk)}</span></span></span></button>`}
 const mid=(a,b,c='')=>`<div class="mid"><strong>${a}</strong><p class="s">${b}</p>${c}</div>`,lnk=(k,x)=>`<button class="lnk" data-k="${k}">${x}</button>`;
 const jamNow=()=>jamD(new Date()),HARI=new Date().toDateString();
 const WIN=window.chrome?.webview,kirim=(aksi,isi)=>(WIN||window.webkit?.messageHandlers?.app)?.postMessage({aksi,isi});
@@ -200,12 +192,12 @@ function drawDay(){
   const past=c[2]<=v,on=c===cur,g=i?c[1]-cs[i-1][2]:0,live=on&&!day&&v===now;
   return(g?`<li class="gap">Kosong ${dur(g)}</li>`:'')+`<li class="k ${past?'past':''} ${on?'on':''}"${live?' aria-current="time"':''}><span class="tm ${on?'':'s'}">${jam(c[1])}</span><span><span class="n">${esc(c[0])}</span><span class="s">${esc(c[4])}</span></span><span class="room${c[3].length>6?' pjg':''}">${esc(c[3])}</span>${hadir(c[5])}</li>`}).join('')+'</ul>'
   :!ada?mid('Jadwal kuliah dari SIX','Cukup login sekali di halaman resmi ITB. Kata sandi kamu tidak melewati widget ini.','<button class="cta" data-k="login">Login ke akun ITB</button>')
-  :!S.waktu||!tahu?'':mid('Tidak ada kelas',lagi?`Kelas berikutnya ${hari(new Date(lagi.tgl+'T12:00'))} ${jam(lagi.mulai/60)}, ${esc(lagi.nama)}${lagi.ruang?' di '+esc(lagi.ruang):''}.`:'Belum ada kelas lagi di SIX bulan ini.');
+  :!S.waktu||!tahu?'':lagi?mid('Kelas berikutnya',`${hari(new Date(lagi.tgl+'T12:00'))} ${jam(lagi.mulai/60)}, ${esc(lagi.nama)}${lagi.ruang?' di '+esc(lagi.ruang):''}`):'<div class="mid"><p class="s">Tidak ada kelas lagi bulan ini</p></div>';
  if(d[4])$('cls').insertAdjacentHTML('beforeend',`<p class="s" style="padding:10px 0">Ada ${d[4]} kelas yang tidak terbaca. ${lnk('six','Periksa di SIX')}</p>`);
  // keadaan sambungan, paling bawah
- const P={habis:['Sesi ITB kamu berakhir.','login','Login lagi'],offline:['Tidak dapat terhubung ke SIX.','perbarui','Coba lagi'],jeda:['SIX meminta jeda. Akan dicoba lagi secara otomatis.'],dataInduk:['SIX meminta kamu mengisi Pengkinian Data Induk.','six','Buka SIX'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di SIX.'],berubah:['Halaman SIX berubah sehingga jadwal tidak terbaca.','six','Buka SIX']}[S.pesan];
+ const P={habis:['Sesi berakhir','login','Login lagi'],offline:['SIX tidak terhubung','perbarui','Coba lagi'],jeda:['SIX meminta jeda, dicoba lagi nanti'],dataInduk:['Isi Pengkinian Data Induk','six','Buka SIX'],bukanMahasiswa:['Akun ini bukan akun mahasiswa'],berubah:['Halaman SIX berubah','six','Buka SIX']}[S.pesan];
  const kp=kapan(S.waktu);
- if(ada)$('cls').insertAdjacentHTML('beforeend',`<p class="ft">${S.sibuk?'Mengambil jadwal dari SIX…':P?`${P[0]}${kp?' Jadwal ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari SIX, diperbarui '+kp:''}</p>`);
+ if(ada)$('cls').insertAdjacentHTML('beforeend',`<p class="ft">${S.sibuk?'Mengambil jadwal dari SIX…':P?`${P[0]}${kp?', data '+kp:''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Diperbarui '+kp:''}</p>`);
  // kelas yang lagi jalan atau berikutnya selalu kelihatan; gulungan lu sendiri nggak diganggu
  const ul=$('cls').querySelector('ul');if(ul){if(gk===gulir)ul.scrollTop=gl;else{const r=k&&ul.querySelectorAll('.k')[cs.indexOf(k)];ul.scrollTop=r?r.offsetTop-ul.offsetTop-(r.offsetTop+r.offsetHeight-ul.offsetTop>ul.clientHeight?24:1e4):0}}gulir=gk;if(fp&&open<0)$('cls').querySelector('[data-p]')?.focus({preventScroll:true});
  absen();art();
@@ -218,17 +210,16 @@ function absen(){if(open<0)tadi='';const c=open<0?0:D[0][3].find(c=>{const k=S.h
 function drawTask(){const left=T.filter(t=>t[4]!=='ok'&&t[4]!=='tutup'&&!t[12]).length,lm=T.filter(t=>t[12]).length;if(!lm)buka=false;$('th').hidden=open>=0||buka;
  const wd=document.querySelector('.w'),ganti=wd.classList.contains('lebar')!==open>=0;wd.classList.toggle('lebar',open>=0);absen();
  if(ganti&&!calm.matches)$('isi').animate([{opacity:0},{opacity:0,offset:.3},{opacity:1}],{duration:260});
- if(!$('th').hidden)setTimeout(()=>document.querySelectorAll('.sheet').forEach((x,i)=>x.classList.toggle('gone',i>=left)),60);
  const ada=U.masuk||U.waktu>0,kp=kapan(U.waktu);
- $('tsum').textContent=!ada?'Belum terhubung ke Edunex':!kp?'Sedang diambil dari Edunex':left?left+' belum dikumpulkan':lm?'Tersisa yang sudah lama terlambat':T.length?'Semua sudah dikumpulkan':'Tidak ada tugas';
+ const js=$('tsum');js.textContent=left||(ada&&kp&&T.length&&!lm?'Semua terkumpul':'');js.setAttribute('aria-label',left?left+' belum dikumpulkan':'');js.setAttribute('role',left?'img':'none');
  const dc=U.dicek?`<p class="ft">${U.sibuk?'Memeriksa Edunex…':'Terakhir diperiksa '+jamT(new Date(U.dicek))}</p>`:'';
- const P=!U.masuk&&!U.pesan?['Sesi Edunex kamu berakhir.','loginEdunex','Login lagi']:{mati:['Edunex sedang tidak merespons.','cekEdunex','Coba lagi'],offline:['Tidak ada sambungan internet.','cekEdunex','Coba lagi'],jeda:['Edunex meminta jeda. Akan dicoba lagi secara otomatis.'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di Edunex.'],berubah:['Data Edunex berubah sehingga tugas tidak terbaca.','edunex','Buka Edunex']}[U.pesan]||(U.gagal.length?[`${U.gagal.length} mata kuliah tidak terbaca: ${esc(U.gagal.join(', '))}.`,'edunex','Periksa di Edunex']:0);
- const ft=`<p class="ft">${U.sibuk?'Mengambil tugas dari Edunex…':P?`${P[0]}${kp&&(U.pesan||!U.masuk)?' Daftar ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari Edunex, diperbarui '+kp:''}${umpet?` <button class="lnk" data-h="balik">Kembalikan ${umpet} yang dihapus</button>`:''}</p>`;
- const isi=open>=0?form():buka?`<div class="tua"><button class="back" data-h="tutup">Kembali ke daftar</button><div><h3 class="n">Terlambat lebih dari seminggu</h3><p class="s">Jika dihapus, tugas hanya hilang dari widget. Di Edunex tetap ada.</p></div><ul>${T.map((t,i)=>t[12]?`<li class="lm" data-id="${t[9]}">${baris(t,i)}<button class="lnk" data-h="${t[9]}" aria-label="Hapus ${esc(t[1])} dari widget">Hapus</button></li>`:'').join('')}</ul><div class="row"><button class="btn" data-h="semua">Hapus semua</button></div></div>`:!ada?(U.pesan==='mati'?mid('Edunex sedang tidak aktif','Server Edunex tidak merespons, sedangkan SIX berjalan normal. Widget memeriksa ulang setiap 30 menit. Tombol login muncul di sini setelah Edunex aktif.',lnk('cekEdunex','Periksa sekarang'))+dc
+ const P=!U.masuk&&!U.pesan?['Sesi berakhir','loginEdunex','Login lagi']:{mati:['Edunex tidak merespons','cekEdunex','Coba lagi'],offline:['Tidak ada internet','cekEdunex','Coba lagi'],jeda:['Edunex meminta jeda, dicoba lagi nanti'],bukanMahasiswa:['Akun ini bukan akun mahasiswa'],berubah:['Data Edunex berubah','edunex','Buka Edunex']}[U.pesan]||(U.gagal.length?[`${U.gagal.length} mata kuliah tidak terbaca: ${esc(U.gagal.join(', '))}.`,'edunex','Periksa di Edunex']:0);
+ const ft=`<p class="ft">${U.sibuk?'Mengambil tugas dari Edunex…':P?`${P[0]}${kp&&(U.pesan||!U.masuk)?', data '+kp:''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Diperbarui '+kp:''}</p>`;
+ const isi=open>=0?form():buka?`<div class="tua"><button class="back" data-h="tutup">Kembali ke daftar</button><div><h3 class="n">Terlambat lebih dari seminggu</h3><p class="s">Jika dihapus, tugas hanya hilang dari widget. Kembalikan lewat menu klik kanan.</p></div><ul>${T.map((t,i)=>t[12]?`<li class="lm" data-id="${t[9]}">${baris(t,i)}<button class="lnk" data-h="${t[9]}" aria-label="Hapus ${esc(t[1])} dari widget">Hapus</button></li>`:'').join('')}</ul><div class="row"><button class="btn" data-h="semua">Hapus semua</button></div></div>`:!ada?(U.pesan==='mati'?mid('Edunex sedang tidak aktif','Server Edunex tidak merespons, sedangkan SIX berjalan normal. Widget memeriksa ulang setiap 30 menit. Tombol login muncul di sini setelah Edunex aktif.',lnk('cekEdunex','Periksa sekarang'))+dc
   :U.pesan==='offline'?mid('Tidak ada internet','Edunex akan diperiksa lagi setelah internet tersambung.',lnk('cekEdunex','Periksa sekarang'))+dc
   :!U.dicek?mid('Memeriksa Edunex','Mohon tunggu sebentar.')
   :mid('Tugas dari Edunex','Cukup login sekali di halaman resmi ITB. Kata sandi kamu tidak melewati widget ini.','<button class="cta" data-k="loginEdunex">Login ke Edunex</button>')):!T.length?(kp?mid('Tidak ada tugas','Tugas baru akan muncul di sini secara otomatis.'):'')+ft
- :`<ul>${T.map((t,i)=>t[12]?'':`${kel(t)!==kel(T[i-1]||t)||!i?`<li class="gp">${kel(t)}</li>`:''}<li>${baris(t,i)}</li>`).join('')}</ul>${lm?`<div class="lh"><button class="bk" data-h="buka">${lm} sudah lama terlambat<svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg></button><button class="lnk" data-h="semua">Hapus semua</button></div>`:''}${ft}`;
+ :`<ul>${T.map((t,i)=>t[12]?'':`${kel(t)!==kel(T[i-1]||t)||!i?`<li class="gp">${kel(t)}</li>`:''}<li>${baris(t,i)}</li>`).join('')}</ul>${lm?`<div class="lh"><button class="bk" data-h="buka">${lm} sudah lama terlambat<svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg></button></div>`:''}${ft}`;
  // gambar ulang cuma kalau isinya berubah, biar posisi gulir dan fokus nggak ilang
  if(isi===tampil&&open<0)return;tampil=isi;const gs=$('task').querySelector('ul')?.scrollTop||0;$('task').innerHTML=isi;const ul=$('task').querySelector('ul');if(ul)ul.scrollTop=gs;
  bind();sorot();
@@ -284,7 +275,6 @@ function hapus(ids){const li=[...document.querySelectorAll('.lm')].filter(x=>ids
  Promise.all(li.map((x,i)=>x.animate([{transform:'none',opacity:1,height:x.offsetHeight+'px'},{transform:'translateX(40px)',opacity:0,height:x.offsetHeight+'px',offset:.5},{transform:'translateX(40px)',opacity:0,height:0}],{duration:300,delay:i*40,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished)).then(beres)}
 $('task').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h;
  if(k==='buka'||k==='tutup'){buka=k==='buka';drawTask();document.querySelector(buka?'.back':'[data-h=buka]').focus({preventScroll:true})}
- else if(k==='balik')catat([])
  else hapus(k==='semua'?T.filter(t=>t[12]).map(t=>t[9]):[+k])});
 $('task').onclick=e=>{const b=e.target.closest('[data-t],[data-a]');if(b)b.dataset.t?go(+b.dataset.t):A[b.dataset.a](b)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=b.dataset.i,p=b.dataset.p;yakin=p==='tanya'?i:'';

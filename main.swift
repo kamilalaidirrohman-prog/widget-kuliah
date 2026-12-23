@@ -56,6 +56,7 @@ final class Web: WKWebView {
         } else {
             baris("Login ke Edunex", #selector(App.masukEdunex))
         }
+        let n = a.edunex.umpet; if n > 0 { baris("Kembalikan \(n) tugas yang dihapus", #selector(App.kembalikan)) }
         menu.addItem(.separator())
         menu.addItem(withTitle: "Keluar dari Widget Kuliah", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "").target = NSApp
     }
@@ -167,6 +168,7 @@ final class Web: WKWebView {
     @objc func masukEdunex() { loginEdunex.buka() }
     @objc func perbaruiTugas() { Task { await edunex.perbarui() } }
     @objc func keluarEdunex() { edunex.keluar() }
+    @objc func kembalikan() { edunex.dibuang = []; kirimTugas() }
     func cek() { Task { await six.cek(); await six.cekHadir() }; Task { await edunex.cek() } }
     func kirimJadwal() { web.evaluateJavaScript("window.terima&&terima(\(six.isi))") }
     func kirimTugas() { web.evaluateJavaScript("window.terimaTugas&&terimaTugas(\(edunex.isi))") }

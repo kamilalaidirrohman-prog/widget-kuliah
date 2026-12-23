@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/fd050b8e-3bea-4856-bd27-7ece6cc5071e
 - **Kumpulin tugas langsung dari widget.** Taruh file-nya di tugasnya, isi teks jawaban, terus klik **Kumpulkan**.
 - Lihat tugas yang belum dikumpulin. Arahin kursor ke tugasnya buat lihat deadline lengkap dan sisa waktunya.
 - Baca petunjuk tugas, terus buka Edunex dari situ.
-- Hapus tugas yang telat lebih dari seminggu dari widget. Di Edunex tugasnya tetap ada, dan bisa dibalikin kapan aja.
+- Hapus tugas yang telat lebih dari seminggu dari widget. Di Edunex tugasnya tetap ada, dan bisa dibalikin kapan aja lewat menu klik kanan.
 
 ### Soal tandai hadir
 
@@ -98,9 +98,9 @@ Siapa pun yang bisa pakai akun Mac atau Windows lu juga bisa lihat isi widgetnya
 | Yang kejadian | Yang bisa dicoba |
 |---|---|
 | Diminta login lagi setelah ganti versi (Mac) | Normal. Mac nganggep versi baru sebagai aplikasi lain, jadi kunci sesi lama nggak bisa dibuka. |
-| "Sesi ITB kamu berakhir" atau "Sesi Edunex kamu berakhir" | Klik **Login lagi**. |
+| "Sesi berakhir" | Klik **Login lagi**. |
 | "Edunex sedang tidak aktif" | Servernya nggak ngejawab. Widget nyoba lagi sendiri tiap 30 menit. |
-| "SIX meminta kamu mengisi Pengkinian Data Induk" | Isi dulu di website SIX, terus klik kanan dan pilih **Perbarui jadwal sekarang**. |
+| "Isi Pengkinian Data Induk" | Isi dulu di website SIX, terus klik kanan dan pilih **Perbarui jadwal sekarang**. |
 | "Halaman SIX berubah" atau "Data Edunex berubah" | Website-nya diubah dan widget belum ngikutin. Laporin lewat Issues. |
 | Tombol **Tandai hadir** nggak muncul | Berarti di SIX juga belum nyala, atau kelasnya nggak punya tombol. Tunggu paling lama 2 menit, terus cek di SIX. |
 | "Jumlah kehadiran kamu di SIX belum bertambah" | SIX belum nyatet kehadiran lu. Klik **Periksa di SIX** dan pastiin sendiri. Widget ngecek lagi tiap 15 menit sampai harinya ganti. |
