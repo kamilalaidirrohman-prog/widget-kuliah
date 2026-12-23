@@ -220,7 +220,8 @@ namespace WidgetKuliah
             var log = ((object[])Json.Bebas(await Server(S + "/_log"))).Cast<object[]>().ToList();
             Pastiin("cuma GET", log.All(x => (string)x[0] == "GET"), log.Count + " permintaan");
             var app = log.Where(x => ((string)x[4]).StartsWith("WidgetKuliah/")).ToList(); var sela = app.Zip(app.Skip(1), (a, b) => Convert.ToDouble(b[2]) - Convert.ToDouble(a[2])).ToList();
-            Pastiin("jarak minimal 2 detik", sela.Count > 10 && sela.Min() >= 1.98, sela.Min().ToString("0.00")); Pastiin("cuma kuki SIX yang dibawa", app.All(x => (string)x[3] == "khongguan=abc123"));
+            Pastiin("jarak minimal 2 detik", sela.Count > 10 && sela.Min() >= 1.98, sela.Min().ToString("0.00")); Pastiin("cuma kuki SIX yang dibawa", app.All(x => (string)x[3] == "khongguan=abc123"), string.Join(" ", app.Where(x => (string)x[3] != "khongguan=abc123").Select(x => x[1] + "=" + x[3])));
+            foreach (var x in app) Cetak("minta " + x[2] + " " + x[1]);
         }
 
         async Task UjiEdu()

@@ -19,10 +19,15 @@ function Mulai($nama, $env2) {
   $env2.Keys | ForEach-Object { Remove-Item "env:$_" }; $p
 }
 function Selesai($nama, $p) {
-  if (-not $p.WaitForExit(120000)) { $p.Kill(); "GAGAL macet" | Add-Content "$H\$nama\log.txt" }
+  if (-not $p.WaitForExit(90000)) {
+    "GAGAL macet" | Add-Content "$H\$nama\log.txt"
+    & "$PSScriptRoot\keadaan.ps1" "$H\$nama\macet.png" $p.Id | Out-String | Tee-Object "$H\$nama\macet.txt" | Write-Host
+    $p.Kill()
+  }
   Write-Host "`n== $nama (keluar $($p.ExitCode))"; Get-Content "$H\$nama\log.txt" -Encoding UTF8 -ErrorAction SilentlyContinue | Write-Host
   $p.ExitCode -eq 0
 }
+& "$PSScriptRoot\keadaan.ps1" "$H\sebelum.png" 0 | Write-Host
 try {
   $six = Tiruan six @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $edu = Tiruan edu @("`"$U\edupalsu.py`"")
   $ok = Selesai tampil (Mulai tampil @{})   # megang kursor, jadi sendirian
