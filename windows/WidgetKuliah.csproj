@@ -33,6 +33,9 @@
   <Target Name="PenghubungWebView2" AfterTargets="Build">
     <ItemGroup><Penghubung Include="win-x64;win-arm64;win-x86" /></ItemGroup>
     <Copy SourceFiles="$(PkgMicrosoft_Web_WebView2)\runtimes\%(Penghubung.Identity)\native\WebView2Loader.dll" DestinationFolder="$(OutDir)runtimes\%(Penghubung.Identity)\native" />
+    <!-- syarat dari Microsoft kalau komponennya ikut dibagiin -->
+    <Copy SourceFiles="$(PkgMicrosoft_Web_WebView2)\LICENSE.txt" DestinationFiles="$(OutDir)LISENSI-WebView2.txt" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\LICENSE" DestinationFiles="$(OutDir)LISENSI.txt" />
     <Delete Files="$(OutDir)WebView2Loader.dll" />
   </Target>
 </Project>

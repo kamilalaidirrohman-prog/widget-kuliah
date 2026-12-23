@@ -94,7 +94,10 @@ namespace WidgetKuliah
             var lain = new Form { Text = "Jendela lain", BackColor = Color.Fuchsia, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(Left - 40, Top + Height * 6 / 10, Width / 2, Height / 4), ShowInTaskbar = true };
             lain.Show(); lain.Activate(); await Task.Delay(400);
             var temu = new Point(Left + 60, Top + Height * 8 / 10);
-            Pastiin("di belakang jendela lain", GetAncestor(WindowFromPoint(temu), 2) == lain.Handle);
+            var jam2 = Stopwatch.StartNew(); var jejak = "";
+            await Tunggu(5, () => { var a = GetAncestor(WindowFromPoint(temu), 2); var n = a == Handle ? "WIDGET" : a == lain.Handle ? "lain" : W32.Kelas(a); if (!jejak.EndsWith(" " + n)) jejak += " " + jam2.ElapsedMilliseconds + "ms " + n; return a == lain.Handle; });
+            Layar("layar-belakang");
+            Pastiin("di belakang jendela lain", jejak.EndsWith("lain") && !jejak.Contains("WIDGET"), jejak + ", depan " + W32.Kelas(W32.GetForegroundWindow()) + ", naik " + diAtas);
             Pastiin("widgetnya nggak aktif", W32.GetForegroundWindow() != Handle, W32.Kelas(W32.GetForegroundWindow()));
             Pastiin("nggak ada di Alt+Tab", (CreateParams.ExStyle & 0x80) != 0);
 
