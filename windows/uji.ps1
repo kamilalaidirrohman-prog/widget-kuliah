@@ -1,6 +1,6 @@
 # Bangun versi uji lalu jalanin semua tes lawan SIX dan Edunex tiruan di laptop ini. Pakai: windows\uji.ps1 [folder hasil]
 # Tes "tampil" mindahin kursor dan nampilin desktop: jangan pegang mouse dulu.
-param([string]$H = (Join-Path $env:TEMP 'uji-widget'))
+param([string]$H = (Join-Path $env:TEMP 'uji-widget'), [string]$Skala)
 $ErrorActionPreference = 'Stop'; Set-Location $PSScriptRoot
 Remove-Item $H -Recurse -Force -ErrorAction SilentlyContinue; New-Item $H -ItemType Directory | Out-Null
 dotnet build -c Release -p:Uji=1 -p:BaseIntermediateOutputPath=obj-uji\ -o "$H\app"; if ($LASTEXITCODE) { exit 1 }
@@ -31,9 +31,11 @@ function Selesai($nama, $p) {
 & "$PSScriptRoot\keadaan.ps1" "$H\sebelum.png" 0 | Write-Host
 try {
   $six = Tiruan six @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $edu = Tiruan edu @("`"$U\edupalsu.py`"")
-  $ok = Selesai tampil (Mulai tampil @{})   # megang kursor, jadi sendirian
+  $ok = Selesai tampil (Mulai tampil @{ UJI_DPI = $Skala })   # megang kursor, jadi sendirian
+  if (-not $Skala) {
   $a = Mulai six @{ UJI_SIX = $six }; $b = Mulai edu @{ UJI_EDU = $edu }
   $ok = (Selesai six $a) -and $ok; $ok = (Selesai edu $b) -and $ok
+  }
 } finally { $srv | Stop-Process -Force -ErrorAction SilentlyContinue }
 if (-not $ok) { Write-Host 'ADA YANG GAGAL'; exit 1 }
 Write-Host 'Semua lolos'

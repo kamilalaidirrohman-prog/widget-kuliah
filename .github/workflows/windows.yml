@@ -19,11 +19,18 @@ jobs:
       - name: Bersihin layar mesin tes (layar sambutan Windows dan jendela GitHub nutupin widgetnya)
         shell: pwsh
         run: |
-          Stop-Process -Name WWAHost -Force -ErrorAction SilentlyContinue
+          Stop-Process -Name WWAHost -Force -ErrorAction SilentlyContinue; Start-Sleep 6
+          Stop-Process -Name StartMenuExperienceHost, SystemSettings, wsl -Force -ErrorAction SilentlyContinue; Start-Sleep 1
           (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
       - name: Tes
         shell: pwsh
         run: windows\uji.ps1 "$env:RUNNER_TEMP\hasil"
+      - name: Tes tampilan di skala layar 150%
+        if: always()
+        shell: pwsh
+        run: |
+          windows\layar.ps1
+          windows\uji.ps1 "$env:RUNNER_TEMP\hasil150" 144
       - name: Rakit zip
         if: always()
         shell: pwsh
@@ -39,4 +46,6 @@ jobs:
           path: |
             ${{ runner.temp }}/hasil/**/*.png
             ${{ runner.temp }}/hasil/**/*.txt
+            ${{ runner.temp }}/hasil150/**/*.png
+            ${{ runner.temp }}/hasil150/**/*.txt
             windows/jadi/*.zip

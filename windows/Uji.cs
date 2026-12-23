@@ -71,6 +71,7 @@ namespace WidgetKuliah
         {
             six.Kabar = edunex.Kabar = () => { };   // jawaban server jangan nimpa data contoh
             Cetak("windows " + Environment.OSVersion.Version + ", webview2 " + mesin.BrowserVersionString + ", " + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture + ", dpi " + W32.GetDpiForWindow(Handle) + ", layar " + Screen.PrimaryScreen.Bounds + ", ukuran " + Bounds);
+            if (!string.IsNullOrEmpty(Env("UJI_DPI"))) Pastiin("skala layar", W32.GetDpiForWindow(Handle).ToString() == Env("UJI_DPI") && Width == 524 * int.Parse(Env("UJI_DPI")) / 96);
             await Tunggu(5, () => !edunex.Sibuk);
             await Task.Delay(800);
 
@@ -90,9 +91,9 @@ namespace WidgetKuliah
             }
 
             // jendela: di belakang jendela lain, nggak ngerebut fokus, sudutnya tembus
-            var lain = new Form { Text = "Jendela lain", BackColor = Color.Fuchsia, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(Left - 40, Top + 320, 300, 150), ShowInTaskbar = true };
+            var lain = new Form { Text = "Jendela lain", BackColor = Color.Fuchsia, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(Left - 40, Top + Height * 6 / 10, Width / 2, Height / 4), ShowInTaskbar = true };
             lain.Show(); lain.Activate(); await Task.Delay(400);
-            var temu = new Point(Left + 60, Top + 420);
+            var temu = new Point(Left + 60, Top + Height * 8 / 10);
             Pastiin("di belakang jendela lain", GetAncestor(WindowFromPoint(temu), 2) == lain.Handle);
             Pastiin("widgetnya nggak aktif", W32.GetForegroundWindow() != Handle, W32.Kelas(W32.GetForegroundWindow()));
             Pastiin("nggak ada di Alt+Tab", (CreateParams.ExStyle & 0x80) != 0);
@@ -135,6 +136,7 @@ namespace WidgetKuliah
             Hide(); await Task.Delay(500);
             using (var b = Potret(Bounds)) sudutAsli = b.GetPixel(1, 1);
             Show(); await Task.Delay(700);
+            Cetak("sudut layar sesudahnya " + Potret(Bounds).GetPixel(1, 1));
             Pastiin("sudutnya tembus ke wallpaper", sudut.ToArgb() == sudutAsli.ToArgb() && tengahSisi.ToArgb() != sudutAsli.ToArgb(), sudut + " " + sudutAsli + " " + tengahSisi);
 
             // Win+D
