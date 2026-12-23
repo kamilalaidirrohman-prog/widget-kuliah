@@ -2,7 +2,7 @@
 
 Widget buat Mac dan Windows 11 yang nempel di wallpaper. Isinya jadwal kuliah dari SIX dan daftar tugas dari Edunex, jadi lu nggak perlu buka dua website itu cuma buat ngecek kelas berikutnya di ruang mana.
 
-VIDEO_DI_SINI
+https://github.com/user-attachments/assets/fd050b8e-3bea-4856-bd27-7ece6cc5071e
 
 <p>
   <img src="gambar/siang.png" width="49%" alt="Widget siang hari: kelas Fisika Dasar IIA lagi jalan di ruang 7602, dan tiga tugas belum dikumpulin">
