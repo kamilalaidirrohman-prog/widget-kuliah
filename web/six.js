@@ -1,6 +1,6 @@
 // Baca halaman SIX. Dijalanin terpisah dari halaman widget, lewat DOMParser: skrip dan gambar
 // di halaman SIX nggak ikut jalan. Susunan halamannya dipelajari dari proyek Edunex Plus (MIT).
-// Masukan: apa ('home' | 'status' | 'jadwal'), html, a (NIM atau bulan "202612").
+// Masukan: apa ('home' | 'status' | 'jadwal' | 'hadir'), html, a (NIM atau bulan "202612").
 // Kalau ada yang nggak cocok: {galat, detail}. Nggak pernah nebak.
 const bersih = s => (s || '').replace(/\s+/g, ' ').trim();
 const berubah = detail => ({ galat: 'berubah', detail: apa + ': ' + detail });
@@ -15,14 +15,28 @@ if (apa === 'home') {
   return tautan.some(h => /(?:\/app\/|[?&]context=)dosen:/.test(h)) ? { galat: 'bukanMahasiswa' } : berubah('nggak ada tautan mahasiswa');
 }
 
+// Isi jendela satu kelas. Tombolnya dikenalin dari tulisannya, dan yang dimatiin SIX nggak dihitung.
+if (apa === 'hadir') {
+  const ada = [...d.querySelectorAll('button,a,input[type=submit],input[type=button]')].some(x =>
+    /^(tandai hadir|mark (as )?(present|attendance))$/i.test(bersih(x.tagName === 'INPUT' ? x.getAttribute('value') : x.textContent)) && !x.matches('[disabled],.disabled,[aria-disabled=true]'));
+  return { hadir: ada ? 'buka' : 'tutup' };
+}
+
 if (apa === 'status') {
   if (!tautan.some(h => h.startsWith('/app/mahasiswa:' + a))) return berubah('bukan halaman mahasiswa ini');
   const pola = [/\/kelas\/jadwal\/mahasiswa\/(\d+)/, /\/transkrip\/(?:historis|kurikulum)\/(\d+)/, /[?&]mahasiswa_id=(\d+)/];
   const id = [...new Set(tautan.flatMap(h => pola.map(p => p.exec(h)?.[1]).filter(Boolean)))];
   if (id.length !== 1) return berubah('id mahasiswa ada ' + id.length);
+  // "Hadir 4 dari 6 pertemuan" per kode kuliah. Yang nggak kebaca dilewatin.
+  const hitung = {};
+  for (const r of d.querySelectorAll('tr')) {
+    const kode = [...r.children].map(c => bersih(c.textContent)).find(t => /^[A-Z]{2}\d{4}$/.test(t));
+    const n = [...r.querySelectorAll('[title]')].map(x => /\b(\d+)\D+(\d+)\b/.exec(x.getAttribute('title'))).find(Boolean);
+    if (kode && n) hitung[kode] = +n[1];
+  }
   for (const p of d.querySelectorAll('.panel-title')) {
     const t = /\b([123])\s*-\s*(\d{4})\s*\/\s*(\d{4})\b/.exec(bersih(p.textContent));
-    if (t && +t[3] === +t[2] + 1) return { sid: id[0], term: t[2] + '-' + t[1] };
+    if (t && +t[3] === +t[2] + 1) return { sid: id[0], term: t[2] + '-' + t[1], hitung };
   }
   return berubah('semester nggak ketemu');
 }

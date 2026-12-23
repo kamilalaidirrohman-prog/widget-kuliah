@@ -151,7 +151,7 @@ final class Web: WKWebView {
     @objc func masukEdunex() { loginEdunex.buka() }
     @objc func perbaruiTugas() { Task { await edunex.perbarui() } }
     @objc func keluarEdunex() { edunex.keluar() }
-    func cek() { Task { await six.cek() }; Task { await edunex.cek() } }
+    func cek() { Task { await six.cek(); await six.cekHadir() }; Task { await edunex.cek() } }
     func kirimJadwal() { web.evaluateJavaScript("window.terima&&terima(\(six.isi))") }
     func kirimTugas() { web.evaluateJavaScript("window.terimaTugas&&terimaTugas(\(edunex.isi))") }
 
@@ -240,6 +240,8 @@ final class Web: WKWebView {
         case "loginEdunex": masukEdunex()
         case "cekEdunex": perbaruiTugas()
         case "buang": if let i = b["isi"] as? [Int] { edunex.dibuang = i; kirimTugas() }
+        case "tandai": if let i = b["isi"] as? String { Task { await six.tandai(i) } }
+        case "bukaKelas": if let i = b["isi"] as? String { Task { await six.bukaKelas(i) } }
         case "six": NSWorkspace.shared.open(URL(string: "https://six.itb.ac.id/home")!)
         case "edunex": NSWorkspace.shared.open(URL(string: "https://edunex.itb.ac.id")!)
         default: break

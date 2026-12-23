@@ -12,10 +12,11 @@ enum Galat: Error {
     }
 }
 
-/// Cuma GET, satu-satu, dikasih jeda, tanpa kuki dan cache. Pengalihan nggak diikutin: yang manggil yang mutusin.
+/// Satu-satu, dikasih jeda, tanpa kuki dan cache. Pengalihan nggak diikutin: yang manggil yang mutusin.
 @MainActor final class Sambungan: NSObject, URLSessionTaskDelegate {
     var jeda: TimeInterval, batas: TimeInterval
     private var terakhir = Date.distantPast
+    private var ekor: Task<Void, Never>?   // antreannya: yang baru nunggu yang sebelumnya beres
     private lazy var sesi: URLSession = {
         let c = URLSessionConfiguration.ephemeral
         c.httpShouldSetCookies = false; c.httpCookieAcceptPolicy = .never; c.urlCache = nil
@@ -26,6 +27,13 @@ enum Galat: Error {
     init(jeda: TimeInterval, batas: TimeInterval) { self.jeda = jeda; self.batas = batas }
 
     func ambil(_ u: URL, _ kepala: [String: String] = [:]) async throws -> (Data, HTTPURLResponse) {
+        let dulu = ekor
+        let ini = Task { await dulu?.value; return try await jalan(u, kepala) }
+        ekor = Task { _ = await ini.result }
+        return try await ini.value
+    }
+
+    private func jalan(_ u: URL, _ kepala: [String: String]) async throws -> (Data, HTTPURLResponse) {
         let tunggu = jeda - Date().timeIntervalSince(terakhir)
         if tunggu > 0 { try? await Task.sleep(nanoseconds: UInt64(tunggu * 1e9)) }
         defer { terakhir = Date() }

@@ -8,6 +8,7 @@ extension App {
     func uji() {
         let e = ProcessInfo.processInfo.environment
         if let t = e["UJI_TUA"] { Task { let k = await ujiTua(t, e["UJI_OUT"]!); fflush(stdout); exit(k ? 0 : 1) }; return }
+        if e["UJI_HADIR"] != nil { Task { let k = await ujiHadir(e["UJI_OUT"]!); fflush(stdout); exit(k ? 0 : 1) }; return }
         if e["UJI_EDU"] != nil { Task { await ujiEdu(e["FX"]!, e["UJI_OUT"]!); fflush(stdout); NSApp.terminate(nil) }; return }
         if e["UJI_SIX"] != nil { Task { await ujiSix(e["FX"]!, e["UJI_OUT"]!); fflush(stdout); NSApp.terminate(nil) }; return }
         guard let p = e["UJI_JS"], let out = e["UJI_OUT"], let js = try? String(contentsOfFile: p, encoding: .utf8) else { return }
@@ -142,6 +143,59 @@ extension App {
         cek("hapus semua kesimpen", await tunggu(4) { buang() == [3, 4] }, "\(buang())")
         cek("tombol balikin", await js("return await W8(()=>/Balikin 2/.test(q('#task .ft').innerText))") == "1", await kanan())
         await gambar("kehapus", out)
+        return beres
+    }
+    /// Tandai hadir lawan SIX tiruan yang tombolnya ngirim formulir beneran.
+    func ujiHadir(_ out: String) async -> Bool {
+        var beres = true
+        func cek(_ nama: String, _ ok: Bool, _ lihat: String = "") { beres = beres && ok; print(ok ? "ok   " : "GAGAL", nama, lihat) }
+        func s(_ x: Bool...) -> Bool { !x.contains(false) }
+        let id = "2194341", hd = "return (document.querySelector('.hd')?.innerText||'-').replace(/\\n+/g,' / ')"
+        func baca() async { for k in six.hadir.keys { six.hadir[k]!.dicek = .distantPast }; await six.cekHadir() }
+        func tombol(_ t: String) async { _ = await server("/_tombol/" + t); six.hadir = [:]; await baca() }
+        func pencet(_ p: String) async { _ = await js("document.querySelector('[data-p=\(p)]').click();return 1") }
+        func tekan() async -> String { await server("/_tekan") }
+        func keadaan() -> String { six.hadir[id]?.keadaan ?? "-" }
+        func ya() async { await pencet("tanya"); await pencet("ya"); _ = await tunggu(2) { self.six.ngurusHadir }; _ = await tunggu(60) { !self.six.ngurusHadir } }
+        six.sambungan.jeda = 0.3   // jarak 2 detiknya dites di ujiSix
+        six.jendela.tanya = { _, _ in cek("nggak ada pertanyaan dadakan", false); return false }
+        await six.masuk("khongguan=abc123"); _ = await tunggu(20) { !self.six.sibuk && !self.six.ngurusHadir }
+        cek("jadwal siap", six.lagiJalan.map(\.id) == [id], six.pesan)
+        await tombol("tutup"); cek("tombol belum dibuka: nggak ada apa-apa", await js(hd) == "-", keadaan())
+        await tombol("mati"); cek("tombol dimatiin SIX: nggak ditampilin", await js(hd) == "-", keadaan())
+        await tombol("buka"); cek("tombol nyala: muncul", await js(hd).contains("Tandai hadir"), keadaan())
+        for t in ["light", "dark"] { _ = await js("document.documentElement.dataset.theme='\(t)';paint();return 1"); await gambar("hadir-buka-\(t)", out) }
+        await baca(); await baca(); cek("nggak pernah mencet sendiri", await tekan() == "0")
+        await pencet("tanya"); cek("ditanya dulu", await js(hd).contains("beneran di kelasnya")); await gambar("hadir-tanya", out)
+        await pencet("batal"); cek("batal: nggak ada yang dikirim", s(await tekan() == "0", keadaan() == "buka"))
+        await pencet("tanya"); await pencet("ya"); cek("lagi nandain", await js(hd).contains("Lagi nandain"))
+        await six.tandai(id); await six.tandai(id)   // dipencet lagi pas masih jalan
+        _ = await tunggu(60) { !self.six.ngurusHadir }
+        cek("kecatet", s(keadaan() == "beres", (await js(hd)).contains("Udah kecatet di SIX")), await js(hd)); cek("kekirim sekali doang", await tekan() == "1", await tekan()); await gambar("hadir-beres", out)
+        cek("dibuka ulang tetap kecatet", Six().hadir[id]?.keadaan == "beres"); await six.tandai(id); cek("yang udah hadir nggak bisa dipencet lagi", await tekan() == "1")
+        cek("jendelanya ditutup, kuncinya kebuang", six.jendela.web == nil)
+        await tombol("telat"); await ya()
+        cek("hitungan belum nambah: nggak ngaku berhasil", s(keadaan() == "ragu", (await js(hd)).contains("belum nambah")), await js(hd)); await gambar("hadir-ragu", out)
+        cek("yang ragu nggak dipencet ulang", await tekan() == "1"); _ = await server("/_hitung"); await baca(); cek("hitungannya nambah belakangan: jadi kecatet", keadaan() == "beres")
+        var pesan = ""; six.jendela.tanya = { t, _ in pesan = t; return false }
+        await tombol("tanya"); await ya(); cek("SIX nanya, dijawab batal", s(await tekan() == "0", keadaan() == "buka", pesan == "Yakin hadir?"), await js(hd))
+        six.jendela.tanya = { _, _ in true }; await ya(); cek("SIX nanya, dijawab lanjut", s(keadaan() == "beres", (await tekan()) == "1"))
+        await tombol("tolak"); await ya(); cek("SIX nggak nyatet: dibilang belum berhasil", s(keadaan() == "buka", (await js(hd)).contains("Belum berhasil")), await js(hd)); await gambar("hadir-gagal", out)
+        _ = await server("/_tombol/asing"); await ya(); cek("SIX minta yang lain: ragu", keadaan() == "ragu", await js(hd))
+        await pencet("six"); cek("jendela SIX kebuka", await tunggu(5) { self.six.jendela.jendela?.isVisible == true }, six.jendela.jendela?.title ?? "-")
+        for _ in 0..<100 { if (try? await six.jendela.web?.evaluateJavaScript("!!document.querySelector('#kode')")) as? Bool == true { break }; try? await Task.sleep(nanoseconds: 50_000_000) }
+        _ = try? await six.jendela.web?.evaluateJavaScript("document.querySelector('#kode').click()"); _ = await tunggu(2) { false }
+        six.jendela.tutup(); cek("diberesin di jendela SIX: kecatet", await tunggu(20) { keadaan() == "beres" }, keadaan())
+        await tombol("buka"); _ = await server("/_mode/500"); await ya(); cek("SIX mati: belum ada yang dipencet", s(keadaan() == "buka", (await tekan()) == "0"), await js(hd))
+        _ = await server("/_mode/habis"); await ya(); cek("sesi habis: diminta login lagi", s(six.pesan == "habis", six.akun == nil, (await tekan()) == "0"), six.pesan)
+        _ = await server("/_mode/biasa"); await six.masuk("khongguan=abc123"); await tombol("buka"); _ = await server("/_mode/429"); await baca()
+        let n = await server("/_log").count; await baca(); cek("SIX minta jeda: berhenti nanya", s(six.pesan == "jeda", (await server("/_log")).count == n), six.pesan)
+        _ = await server("/_mode/biasa")
+        let log = ((try? JSONSerialization.jsonObject(with: Data(await server("/_log").utf8))) as? [[Any]]) ?? []
+        let app = log.filter { ($0.last as? String)?.hasPrefix("WidgetKuliah/") == true }.compactMap { $0[2] as? Double }
+        cek("tetap satu-satu dan berjarak", zip(app, app.dropFirst()).allSatisfy { $1 - $0 >= 0.28 }, "\(app.count) permintaan")
+        cek("isi tanpa NIM dan kunci", !six.isi.contains("18299999") && !six.isi.contains("khongguan"))
+        six.keluar(); cek("keluar: catatannya bersih", six.hadir.isEmpty && simpan.data(forKey: "hadir") == nil)
         return beres
     }
     func ujiSix(_ fx: String, _ out: String) async {

@@ -64,6 +64,9 @@ body:not(.gerak) :is(.cloud,.kite){animation-play-state:paused}
 .room{font-size:20px;font-weight:600;line-height:1.2;text-align:right}.room.pjg{font-size:14px;line-height:1.4;max-width:88px;overflow-wrap:anywhere}
 .past .n,.past .room{color:var(--sub);font-weight:400}.on .n,.on .tm{font-weight:600}
 .gap{padding:8px 0 8px 60px;color:var(--sub)}
+/* tandai hadir: cuma muncul kalau tombolnya nyala di SIX */
+.hd{grid-column:2/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:8px}.hd p{flex-basis:100%}
+.hd .btn{display:flex;align-items:center;gap:8px}
 
 /* tugas */
 .th{display:flex;justify-content:space-between;align-items:center;padding:8px 0 4px;min-height:60px}
@@ -121,9 +124,9 @@ const hari=d=>`${HR[d.getDay()]}, ${d.getDate()} ${BL[d.getMonth()]}`;
 const tgl=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d};
 const kunci=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 let S={masuk:false,sibuk:false,pesan:'',waktu:0,kelas:[],gagal:[],bulan:[]},D=[];
-// tiap hari: [singkatan, tanggal, nama panjang, kelas [nama, mulai, selesai, ruang, jenis], jumlah nggak kebaca, bulannya kebaca, kunci]
+// tiap hari: [singkatan, tanggal, nama panjang, kelas [nama, mulai, selesai, ruang, jenis, id pertemuan], jumlah nggak kebaca, bulannya kebaca, kunci]
 function susun(){D=[...Array(7)].map((_,i)=>{const d=tgl(i),h=hari(d),k=kunci(d);return[h.slice(0,3),d.getDate(),h,
- S.kelas.filter(c=>c.tgl===k).sort((a,b)=>a.mulai-b.mulai).map(c=>[c.nama,c.mulai/60,c.selesai/60,c.ruang||'Cek SIX',c.jenis]),S.gagal.filter(x=>x===k).length,S.bulan.includes(k.slice(0,7).replace('-','')),k]})}
+ S.kelas.filter(c=>c.tgl===k).sort((a,b)=>a.mulai-b.mulai).map(c=>[c.nama,c.mulai/60,c.selesai/60,c.ruang||'Cek SIX',c.jenis,i?'':c.id]),S.gagal.filter(x=>x===k).length,S.bulan.includes(k.slice(0,7).replace('-','')),k]})}
 susun();
 // T: [matkul, nama, hari, jam, kelas tampilan, kelompok, nama file, uraian, keterangan waktu, id]
 const T=[];let KUMPUL=false;   // ngumpulin dari widget: tahap 5
@@ -151,7 +154,14 @@ const jamNow=()=>jamD(new Date()),HARI=new Date().toDateString();
 const WIN=window.chrome?.webview,kirim=(aksi,isi)=>(WIN||window.webkit?.messageHandlers?.app)?.postMessage({aksi,isi});
 let now=jamNow(),v=now,vis=6,open=-1,F={};const esc=x=>x.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const dur=h=>{const m=Math.round(h*60),j=m/60|0,r=m%60;return[j&&j+' jam',r&&r+' menit'].filter(Boolean).join(' ')};
-let day=0,gulir='';
+let day=0,gulir='',yakin='';   // yakin: id kelas yang lagi ditanya "beneran di kelas?"
+const CEK='<svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5.5l3.8 3.8 7.2-7.8"/></svg>';
+// c[5]: id pertemuan. Keadaannya dari aplikasinya: [buka | kirim | ragu | beres | tutup, catatan]
+function hadir(id){const[k,note]=id&&S.hadir?.[id]||[];if(!k||k==='tutup')return'';const b=(a,x,c)=>`<button class="${c}" data-p="${a}" data-i="${esc(id)}">${x}</button>`;
+ return'<div class="hd">'+(k==='kirim'?`<button class="btn" disabled>Lagi nandain di SIX…</button>`:k==='beres'?`<p class="good">Hadir. Udah kecatet di SIX.</p>`
+ :k==='ragu'?`<p>Tombolnya udah dipencet, tapi hitungan hadir lu di SIX belum nambah.</p>${b('six','Cek di SIX','lnk')}`
+ :yakin===id?`<p>Tandai cuma kalau lu beneran di kelasnya.</p>${b('ya',CEK+'Gue di kelas','btn')}${b('batal','Batal','lnk')}`
+ :`${note?`<p class="err" role="alert">${esc(note)}</p>`:''}${b('tanya',CEK+'Tandai hadir','btn')}${note?b('six','Buka SIX','lnk'):''}`)+'</div>'}
 $('days').innerHTML=D.map((x,i)=>`<button data-d="${i}" aria-label="${x[2]}">${x[0]}<b>${x[1]}</b></button>`).join('');
 function drawDay(){
  document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===day));
@@ -164,10 +174,10 @@ function drawDay(){
  $('sc').value=Math.round(v*60);$('sc').setAttribute('aria-valuetext',`${jam(v)}, ${k?$('bg').textContent+' '+k[4]+', ':''}${$('sum').textContent}`);
  $('pk').hidden=!day&&v===now;
  const lagi=cs.length?0:S.kelas.filter(x=>x.tgl>d[6]).sort((a,b)=>a.tgl.localeCompare(b.tgl)||a.mulai-b.mulai)[0];
- const gl=$('cls').querySelector('ul')?.scrollTop||0,gk=d[6]+(k?k[1]:'');
+ const gl=$('cls').querySelector('ul')?.scrollTop||0,gk=d[6]+(k?k[1]:'')+Object.keys(S.hadir||{}).filter(i=>S.hadir[i][0]==='buka'),fp=document.activeElement?.dataset?.p;
  $('cls').innerHTML=cs.length?'<ul>'+cs.map((c,i)=>{
   const past=c[2]<=v,on=c===cur,g=i?c[1]-cs[i-1][2]:0,live=on&&!day&&v===now;
-  return(g?`<li class="gap">Kosong ${dur(g)}</li>`:'')+`<li class="k ${past?'past':''} ${on?'on':''}"${live?' aria-current="time"':''}><span class="tm ${on?'':'s'}">${jam(c[1])}</span><span><span class="n">${esc(c[0])}</span><span class="s">${esc(c[4])}</span></span><span class="room${c[3].length>6?' pjg':''}">${esc(c[3])}</span></li>`}).join('')+'</ul>'
+  return(g?`<li class="gap">Kosong ${dur(g)}</li>`:'')+`<li class="k ${past?'past':''} ${on?'on':''}"${live?' aria-current="time"':''}><span class="tm ${on?'':'s'}">${jam(c[1])}</span><span><span class="n">${esc(c[0])}</span><span class="s">${esc(c[4])}</span></span><span class="room${c[3].length>6?' pjg':''}">${esc(c[3])}</span>${hadir(c[5])}</li>`}).join('')+'</ul>'
   :!ada?mid('Jadwal kuliah lu dari SIX','Login sekali di halaman ITB. Password lu nggak lewat widget ini.','<button class="cta" data-k="login">Login ke akun ITB</button>')
   :!S.waktu||!tahu?'':mid('Seharian kosong',lagi?`Kelas berikutnya ${hari(new Date(lagi.tgl+'T12:00'))} ${jam(lagi.mulai/60)}, ${esc(lagi.nama)}${lagi.ruang?' di '+esc(lagi.ruang):''}.`:'Belum ada kelas lagi di SIX bulan ini.');
  if(d[4])$('cls').insertAdjacentHTML('beforeend',`<p class="s" style="padding:10px 0">Ada ${d[4]} kelas yang nggak kebaca. ${lnk('six','Cek di SIX')}</p>`);
@@ -176,7 +186,7 @@ function drawDay(){
  const kp=kapan(S.waktu);
  if(ada)$('cls').insertAdjacentHTML('beforeend',`<p class="ft">${S.sibuk?'Lagi ngambil jadwal dari SIX…':P?`${P[0]}${kp?' Jadwal ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari SIX, diperbarui '+kp:''}</p>`);
  // kelas yang lagi jalan atau berikutnya selalu kelihatan; gulungan lu sendiri nggak diganggu
- const ul=$('cls').querySelector('ul');if(ul){if(gk===gulir)ul.scrollTop=gl;else{const r=k&&ul.querySelectorAll('.k')[cs.indexOf(k)];ul.scrollTop=r?r.offsetTop-ul.offsetTop-(r.offsetTop+r.offsetHeight-ul.offsetTop>ul.clientHeight?24:1e4):0}}gulir=gk;
+ const ul=$('cls').querySelector('ul');if(ul){if(gk===gulir)ul.scrollTop=gl;else{const r=k&&ul.querySelectorAll('.k')[cs.indexOf(k)];ul.scrollTop=r?r.offsetTop-ul.offsetTop-(r.offsetTop+r.offsetHeight-ul.offsetTop>ul.clientHeight?24:1e4):0}}gulir=gk;if(fp)$('cls').querySelector('[data-p]')?.focus({preventScroll:true});
  art();
 }
 function draw(){drawDay();drawTask()}
@@ -230,6 +240,8 @@ $('task').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!
  else if(k==='balik')catat([])
  else hapus(k==='semua'?T.filter(t=>t[12]).map(t=>t[9]):[+k])});
 $('task').onclick=e=>{const b=e.target.closest('[data-t],[data-a]');if(b)b.dataset.t?go(+b.dataset.t):A[b.dataset.a]()};
+$('cls').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=b.dataset.i,p=b.dataset.p;yakin=p==='tanya'?i:'';
+ if(p==='six')return kirim('bukaKelas',i);if(p==='ya'){S.hadir[i]=['kirim',''];kirim('tandai',i)}drawDay()});
 $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){day=+b.dataset.d;v=day?(D[day][3][0]?.[1]??10):now;drawDay()}};
 $('sc').oninput=e=>{v=e.target.value/60;if(!day&&Math.abs(v-now)<.05)v=now;drawDay()};
 $('pk').onclick=()=>{day=0;v=now;drawDay();$('sc').focus({preventScroll:true})};
@@ -295,7 +307,7 @@ if(WIN){const kl=document.documentElement.classList;kl.add('win');addEventListen
 // langit bagian atas buat mindahin widget
 $('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))kirim('geser')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)kirim(b.dataset.k)});
-window.terima=x=>{S=x;susun();drawDay();gerak(5000)};
+window.terima=x=>{for(const i in x.hadir||{})if(x.hadir[i][0]==='beres'&&S.hadir?.[i]?.[0]!=='beres')$('live').textContent='Hadir. Udah kecatet di SIX.';S=x;susun();drawDay();gerak(5000)};
 window.terimaTugas=x=>{if(F.file||F.text||F.step)return;U=x;if(x.buang)BUANG=new Set(x.buang);susunTugas();drawTask()};
 tema();draw();gerak(5000);kirim('siap');
 </script></body></html>
