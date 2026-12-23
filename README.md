@@ -5,8 +5,8 @@ Widget buat Mac dan Windows 11 yang nempel di wallpaper. Isinya jadwal kuliah da
 https://github.com/user-attachments/assets/482db2f9-cee1-4eca-89af-5ba9e753a8be
 
 <p>
-  <img src="gambar/siang.png" width="49%" alt="Widget siang hari: kelas Fisika Dasar IIA lagi jalan di ruang 7602, dan tiga tugas belum dikumpulin">
-  <img src="gambar/sore.png" width="49%" alt="Widget sore hari dengan tema gelap: semua kelas udah beres">
+  <img src="gambar/siang.png" width="49%" alt="Widget siang hari: kelas Fisika Dasar IIA lagi jalan di ruang 7602 dengan tombol Tandai hadir, dan empat tugas belum dikumpulin">
+  <img src="gambar/sore.png" width="49%" alt="Widget sore hari dengan tema gelap: semua kelas udah selesai dan kehadiran udah tercatat di SIX">
 </p>
 
 *Data di gambar dan video cuma contoh.*
