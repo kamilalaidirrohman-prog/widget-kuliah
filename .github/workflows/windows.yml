@@ -19,11 +19,8 @@ jobs:
       - name: Bersihin layar mesin tes (layar sambutan Windows dan jendela GitHub nutupin widgetnya)
         shell: pwsh
         run: |
-          Stop-Process -Name WWAHost -Force -ErrorAction SilentlyContinue; Start-Sleep 6
-          Stop-Process -Name StartMenuExperienceHost, SystemSettings, wsl -Force -ErrorAction SilentlyContinue; Start-Sleep 1
-          Get-Process | Where-Object { $_.MainWindowTitle -eq 'System Properties' -or $_.MainWindowTitle -like '*wsl.exe' } | Stop-Process -Force
           if (Get-Command wsl -ErrorAction SilentlyContinue) { reg add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe' /v Debugger /d systray.exe /f | Out-Null }
-          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+          windows\bersihin.ps1
       - name: Tes
         shell: pwsh
         run: windows\uji.ps1 "$env:RUNNER_TEMP\hasil"
@@ -32,7 +29,7 @@ jobs:
         shell: pwsh
         run: |
           windows\layar.ps1
-          Stop-Process -Name StartMenuExperienceHost, SystemSettings -Force -ErrorAction SilentlyContinue; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+          windows\bersihin.ps1
           windows\uji.ps1 "$env:RUNNER_TEMP\hasil150" 144
       - name: Rakit zip
         if: always()

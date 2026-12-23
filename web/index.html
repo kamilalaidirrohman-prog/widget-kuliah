@@ -44,6 +44,8 @@ li+li{border-top:1px solid var(--line)}
 .scrub{position:absolute;left:0;bottom:0;width:100%;height:112px;margin:0;-webkit-appearance:none;background:none;cursor:pointer;border-radius:0 0 20px 20px}
 .scrub::-webkit-slider-runnable-track{height:112px}.scrub::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:112px;background:none;cursor:grab}.scrub::-webkit-slider-thumb:active{cursor:grabbing}
 .scrub:focus-visible{outline:2px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 5px #17181a}
+/* Windows ngasih fokus ke elemen pertama tiap widgetnya aktif: garis fokus cuma buat yang pakai keyboard */
+.win:not(.tombol) :focus-visible{outline:0}.win:not(.tombol) .scrub:focus-visible{box-shadow:none}
 .win-d{fill:#24384a;opacity:.35}.on .win-d{fill:#ffdf7e;opacity:1}
 .bld{transition:transform .3s cubic-bezier(.175,.885,.32,1.275);transform-box:fill-box;transform-origin:50% 100%}.bld.on{transform:scaleY(1.07)}
 .cloud{animation:dr 40s ease-in-out infinite alternate}.cloud+.cloud{animation-duration:56s;animation-direction:alternate-reverse}@keyframes dr{to{transform:translateX(48px)}}
@@ -288,7 +290,7 @@ function kursor(x,a,b){if(x!==diatas){diatas=x;gerak(x?0:400)}ttk=x&&b>=0?[a,b]:
 let ttk=0,kena=null;function sorot(){const b=ttk&&document.elementFromPoint(...ttk)?.closest('button')||null;if(b!==kena){kena?.classList.remove('sorot');b?.classList.add('sorot');kena=b}}
 addEventListener('scroll',sorot,{capture:true,passive:true});
 // Di Mac posisi kursor dikirim aplikasinya; di Windows halaman tetap dikabarin walau widgetnya nggak aktif
-if(WIN){document.documentElement.classList.add('win');addEventListener('mousemove',e=>kursor(true,e.clientX,e.clientY));document.documentElement.addEventListener('mouseleave',()=>kursor(false))}
+if(WIN){const kl=document.documentElement.classList;kl.add('win');addEventListener('keydown',()=>kl.add('tombol'),true);addEventListener('pointerdown',()=>kl.remove('tombol'),true);addEventListener('blur',()=>kl.remove('tombol'));addEventListener('mousemove',e=>kursor(true,e.clientX,e.clientY));document.documentElement.addEventListener('mouseleave',()=>kursor(false))}
 (function pas(){setTimeout(()=>{detak();pas()},60200-Date.now()%6e4)})();document.addEventListener('visibilitychange',()=>{if(!document.hidden)detak()});
 // langit bagian atas buat mindahin widget
 $('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))kirim('geser')};

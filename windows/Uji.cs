@@ -205,6 +205,9 @@ namespace WidgetKuliah
             await Server(S + "/_mode/biasa");
             Pastiin("login beres", await Tunggu(10, () => login.Jendela == null && six.Akun != null));
             Pastiin("jadwal datang", await Tunggu(20, () => !six.Sibuk && six.Jadwal.bulan.Count > 0) && six.Pesan == "", six.Pesan);
+            Activate(); web.Focus(); await Task.Delay(400);
+            var garis = await Js("const g=()=>{const e=$('sc'),s=getComputedStyle(e);return e.matches(':focus-visible')+' '+s.outlineStyle+' '+(s.boxShadow!=='none')};$('sc').focus();const a=document.documentElement.classList.contains('tombol')+' '+g();dispatchEvent(new KeyboardEvent('keydown',{key:'Tab'}));const b=g();dispatchEvent(new Event('pointerdown'));return a+' | '+b+' | '+g()");
+            Pastiin("garis fokus cuma pas pakai keyboard", garis == "false true none false | true solid true | true none false", garis);
             var hari = await KiriW(); Pastiin("hari ini", hari.Contains("7602") && hari.Contains("Fisika Dasar IIA"), hari); await Gambar("six-hari-ini");
             var harap = new[] { "", "Seharian kosong", "Kimia Dasar IIA", "TVST C", "Ada 1 kelas yang nggak kebaca", "Komunikasi Pemasaran", "Seharian kosong" };
             for (var h = 1; h <= 6; h++) { await Js("document.querySelector('[data-d=\"" + h + "\"]').click();return 1"); var x = await KiriW(); Pastiin("hari " + h, x.Contains(harap[h]) || x.Contains("SIX belum nampilin"), x); if (h == 2) await Gambar("six-hari-2"); }
