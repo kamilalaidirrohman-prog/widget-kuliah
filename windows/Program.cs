@@ -126,7 +126,7 @@ namespace WidgetKuliah
             c.ProcessFailed += (_, e) =>
             {
                 if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke((Action)c.Reload);
-                else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited && DateTime.UtcNow - mulai > TimeSpan.FromMinutes(1)) BeginInvoke((Action)(() => { baki.Visible = false; tutup = true; Program.BukaUlang(); }));
+                else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited && DateTime.UtcNow - mulai > TimeSpan.FromSeconds(20)) BeginInvoke((Action)(() => { baki.Visible = false; tutup = true; Program.BukaUlang(); }));
             };
             var pembaca = File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "web", "six.js"));
             six.Baca = async (apa, html, a) => Json.Baca<Bacaan>(await c.ExecuteScriptAsync("(function(apa,html,a){" + pembaca + "\n})(" + Json.Tulis(apa) + "," + Json.Tulis(html) + "," + Json.Tulis(a) + ")"));
@@ -157,7 +157,8 @@ namespace WidgetKuliah
         static async void Jalan(Task t) => await t;
         static void BukaAlamat(string u) { try { Process.Start(new ProcessStartInfo(u) { UseShellExecute = true }); } catch (Win32Exception) { } }
         void Cek() { Jalan(six.Cek()); Jalan(edunex.Cek()); }
-        void Kirim(string js) { try { Jalan(web.CoreWebView2.ExecuteScriptAsync(js)); } catch (Exception e) when (e is InvalidOperationException || e is COMException) { } }
+        /// Mesin halamannya bisa mati kapan aja (di-update, atau ditutup Windows). Nggak apa-apa: ProcessFailed yang ngebuka lagi.
+        async void Kirim(string js) { try { await web.CoreWebView2.ExecuteScriptAsync(js); } catch (Exception e) when (e is InvalidOperationException || e is COMException) { } }
         void KirimJadwal() => Kirim("window.terima&&terima(" + six.Isi + ")");
         void KirimTugas() => Kirim("window.terimaTugas&&terimaTugas(" + edunex.Isi + ")");
 

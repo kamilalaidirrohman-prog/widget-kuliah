@@ -21,7 +21,8 @@ jobs:
         run: |
           Stop-Process -Name WWAHost -Force -ErrorAction SilentlyContinue; Start-Sleep 6
           Stop-Process -Name StartMenuExperienceHost, SystemSettings, wsl -Force -ErrorAction SilentlyContinue; Start-Sleep 1
-          Get-Process | Where-Object MainWindowTitle -eq 'System Properties' | Stop-Process -Force
+          Get-Process | Where-Object { $_.MainWindowTitle -eq 'System Properties' -or $_.MainWindowTitle -like '*wsl.exe' } | Stop-Process -Force
+          if (Get-Command wsl -ErrorAction SilentlyContinue) { reg add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe' /v Debugger /d systray.exe /f | Out-Null }
           (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
       - name: Tes
         shell: pwsh

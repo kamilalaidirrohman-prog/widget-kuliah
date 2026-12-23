@@ -157,6 +157,12 @@ namespace WidgetKuliah
                 kerja.Close();
             }
 
+            // mesin halamannya mati mendadak: widgetnya muat ulang sendiri
+            await Js("window.tanda=1;return 1");
+            foreach (var x in mesin.GetProcessInfos()) if (x.Kind == CoreWebView2ProcessKind.Renderer) Process.GetProcessById(x.ProcessId).Kill();
+            KirimJadwal(); KirimTugas(); await Task.Delay(3000);
+            Pastiin("halaman mati, muat ulang sendiri", await Js("return !window.tanda&&document.querySelectorAll('[data-d]').length>=7") == "true");
+
             // menu dan buka otomatis
             IsiMenu(); Cetak("menu " + string.Join(" | ", menu.Items.OfType<ToolStripMenuItem>().Select(m => (m.Checked ? "*" : "") + m.Text)));
             Pastiin("menu", menu.Items.OfType<ToolStripMenuItem>().Any(m => m.Text == "Login ke SIX") && menu.Items.OfType<ToolStripMenuItem>().Any(m => m.Text == "Keluar dari Widget Kuliah"));

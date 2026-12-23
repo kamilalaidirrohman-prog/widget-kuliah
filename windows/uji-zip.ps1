@@ -12,4 +12,8 @@ Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET R
 & $exe; Start-Sleep 3; $n = @(Get-Process WidgetKuliah -ErrorAction SilentlyContinue).Count; "dibuka dua kali: $n proses"
 Get-ChildItem "$env:LOCALAPPDATA\WidgetKuliah" -File | ForEach-Object Name
 if ($w.Count -ne 1 -or $n -ne 1 -or $k -match 'Microsoft .NET Framework' -or $k -notmatch 'Chrome_WidgetWin') { exit 1 }
-$w | Stop-Process
+Start-Sleep 6; Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' and ParentProcessId=$($w[0].Id)" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+Start-Sleep 8; $b = @(Get-Process WidgetKuliah -ErrorAction SilentlyContinue); $k = & "$PSScriptRoot\keadaan.ps1" "$H\bangkit.png" $b[0].Id | Out-String
+"mesin halaman dimatiin: $($b.Count) proses, $($w[0].Id) jadi $($b[0].Id)"
+if ($b.Count -ne 1 -or $b[0].Id -eq $w[0].Id -or $k -match 'Microsoft .NET Framework' -or $k -notmatch 'Chrome_WidgetWin') { $k; exit 1 }
+$b | Stop-Process
