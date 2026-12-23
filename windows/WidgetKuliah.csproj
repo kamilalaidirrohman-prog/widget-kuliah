@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- .NET Framework 4.8 dan WebView2 udah bawaan Windows 11, jadi pengguna nggak perlu masang apa-apa. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>WidgetKuliah</AssemblyName>
+    <RootNamespace>WidgetKuliah</RootNamespace>
+    <Version>0.7</Version>
+    <AssemblyTitle>Widget Kuliah</AssemblyTitle>
+    <Product>Widget Kuliah</Product>
+    <Company>Widget Kuliah contributors</Company>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>ikon.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <PathMap>$(MSBuildProjectDirectory)=/windows</PathMap>
+    <DefineConstants Condition="'$(Uji)' == '1'">$(DefineConstants);UJI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+    <Content Include="..\web\index.html;..\web\six.js" Link="web\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

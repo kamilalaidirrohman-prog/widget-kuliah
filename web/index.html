@@ -146,7 +146,7 @@ function susunTugas(){umpet=0;const n=Date.now(),mg=7*864e5,hr=d=>Math.round((ne
  const id=open>=0&&T[open]?.[9];T.splice(0,T.length,...x);if(open>=0)open=T.findIndex(t=>t[9]===id)}
 const mid=(a,b,c='')=>`<div class="mid"><strong>${a}</strong><p class="s">${b}</p>${c}</div>`,lnk=(k,x)=>`<button class="lnk" data-k="${k}">${x}</button>`;
 const jamNow=()=>jamD(new Date()),HARI=new Date().toDateString();
-const kirim=(aksi,isi)=>window.webkit?.messageHandlers?.app?.postMessage({aksi,isi});
+const WIN=window.chrome?.webview,kirim=(aksi,isi)=>(WIN||window.webkit?.messageHandlers?.app)?.postMessage({aksi,isi});
 let now=jamNow(),v=now,vis=6,open=-1,F={};const esc=x=>x.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const dur=h=>{const m=Math.round(h*60),j=m/60|0,r=m%60;return[j&&j+' jam',r&&r+' menit'].filter(Boolean).join(' ')};
 let day=0,gulir='';
@@ -187,7 +187,7 @@ function drawTask(){const left=T.filter(t=>t[4]!=='ok'&&t[4]!=='tutup'&&!t[12]).
  const P=!U.masuk&&!U.pesan?['Sesi Edunex lu habis.','loginEdunex','Login lagi']:{mati:['Edunex lagi nggak ngerespons.','cekEdunex','Coba lagi'],offline:['Nggak ada sambungan internet.','cekEdunex','Coba lagi'],jeda:['Edunex minta jeda dulu. Nanti dicoba lagi sendiri.'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di Edunex.'],berubah:['Data Edunex berubah, tugasnya nggak kebaca.','edunex','Buka Edunex']}[U.pesan]||(U.gagal.length?[`${U.gagal.length} matkul nggak kebaca: ${esc(U.gagal.join(', '))}.`,'edunex','Cek di Edunex']:0);
  const ft=`<p class="ft">${U.sibuk?'Lagi ngambil tugas dari Edunex…':P?`${P[0]}${kp&&(U.pesan||!U.masuk)?' Daftar ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari Edunex, diperbarui '+kp:''}${umpet?` <button class="lnk" data-h="balik">Balikin ${umpet} yang dihapus</button>`:''}</p>`;
  const isi=open>=0?form():buka?`<div class="tua"><button class="back" data-h="tutup">Kembali ke daftar</button><div><h3 class="n">Telat seminggu lebih</h3><p class="s">Kalau dihapus, cuma hilang dari widget. Di Edunex tetap ada.</p></div><ul>${T.map((t,i)=>t[12]?`<li class="lm" data-id="${t[9]}"><button class="t" data-t="${i}"><span><span class="n">${esc(t[1])}</span><span class="s mk">${esc(t[0])}</span></span><span class="s dl">${t[10].replace('Deadline ','')}</span></button><button class="lnk" data-h="${t[9]}" aria-label="Hapus ${esc(t[1])} dari widget">Hapus</button></li>`:'').join('')}</ul><div class="row"><button class="btn" data-h="semua">Hapus semua</button></div></div>`:!ada?(U.pesan==='mati'?mid('Edunex lagi mati','Servernya nggak ngerespons, padahal SIX jalan. Gue cek tiap 30 menit. Kalau udah hidup, tombol login muncul di sini.',lnk('cekEdunex','Cek sekarang'))+dc
-  :U.pesan==='offline'?mid('Nggak ada internet','Edunex dicek lagi begitu Mac lu nyambung.',lnk('cekEdunex','Cek sekarang'))+dc
+  :U.pesan==='offline'?mid('Nggak ada internet','Edunex dicek lagi begitu internetnya nyambung.',lnk('cekEdunex','Cek sekarang'))+dc
   :!U.dicek?mid('Ngecek Edunex','Sebentar, servernya lagi dites.')
   :mid('Tugas lu dari Edunex','Login sekali di halaman ITB. Password lu nggak lewat widget ini.','<button class="cta" data-k="loginEdunex">Login ke Edunex</button>')):!T.length?(kp?mid('Nggak ada tugas','Tugas baru bakal muncul sendiri di sini.'):'')+ft
  :`<ul>${T.map((t,i)=>t[12]?'':`<li class="${t[4]}"><button class="t" data-t="${i}"><span><span class="n">${esc(t[1])}</span><span class="s mk">${esc(t[0])}</span></span><span class="d"><b><span class="tg">${t[2]}</span><span class="hm">${t[11]}</span></b><span class="s">${t[3]}</span></span><span class="s dl">${t[10]}</span></button></li>`).join('')}</ul>${lm?`<div class="lh"><button class="bk" data-h="buka">${lm} telat seminggu lebih<svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg></button><button class="lnk" data-h="semua">Hapus semua</button></div>`:''}${ft}`;
@@ -276,7 +276,7 @@ function paint(){if(!$('wk'))return;const dk=document.documentElement.dataset.th
  const arc=(t)=>[W*.56+W*.17*t,132-Math.sin(Math.PI*Math.min(1,Math.max(0,t)))*96],s=arc((vis-5.2)/13.2),m=arc(vis<5.2?.8:(vis-17.4)/8);
  $('sun').setAttribute('transform',`translate(${s[0]} ${s[1]})`);$('sun').style.opacity=Math.min(1,Math.max(0,(vis-5)/.6))*(1-Math.min(1,Math.max(0,(vis-18)/.4)));$('moon').setAttribute('transform',`translate(${m[0]} ${m[1]})`);$('moon').style.opacity=Math.max(0,vis-18,(5.2-vis)*2);
  $('wk').setAttribute('transform',`translate(${X(vis)} ${G+19})`);$('me').setAttribute('transform',`scale(${dir*.8} .8)`);if($('ky')){$('ky').setAttribute('transform',`scale(${X(vis)>W-110?-.66:.66} .66)`);$('ky').style.display=vis<5.5||vis>18.2?'none':''}}
-// tema ngikut Mac
+// tema ngikut Mac atau Windows
 const gelap=matchMedia('(prefers-color-scheme:dark)'),tema=()=>{document.documentElement.dataset.theme=gelap.matches?'dark':'light';paint()};
 gelap.onchange=tema;
 // jam jalan terus; kalau lagi ngintip jam lain, jangan diganggu
@@ -287,6 +287,8 @@ function kursor(x,a,b){if(x!==diatas){diatas=x;gerak(x?0:400)}ttk=x&&b>=0?[a,b]:
 // pengganti :hover, yang di WebKit mati selama widgetnya bukan jendela aktif
 let ttk=0,kena=null;function sorot(){const b=ttk&&document.elementFromPoint(...ttk)?.closest('button')||null;if(b!==kena){kena?.classList.remove('sorot');b?.classList.add('sorot');kena=b}}
 addEventListener('scroll',sorot,{capture:true,passive:true});
+// Di Mac posisi kursor dikirim aplikasinya; di Windows halaman tetap dikabarin walau widgetnya nggak aktif
+if(WIN){addEventListener('mousemove',e=>kursor(true,e.clientX,e.clientY));document.documentElement.addEventListener('mouseleave',()=>kursor(false))}
 (function pas(){setTimeout(()=>{detak();pas()},60200-Date.now()%6e4)})();document.addEventListener('visibilitychange',()=>{if(!document.hidden)detak()});
 // langit bagian atas buat mindahin widget
 $('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))kirim('geser')};

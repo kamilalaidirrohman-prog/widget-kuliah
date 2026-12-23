@@ -1,0 +1,33 @@
+# Bangun versi uji lalu jalanin semua tes lawan SIX dan Edunex tiruan di laptop ini. Pakai: windows\uji.ps1 [folder hasil]
+# Tes "tampil" mindahin kursor dan nampilin desktop: jangan pegang mouse dulu.
+param([string]$H = (Join-Path $env:TEMP 'uji-widget'))
+$ErrorActionPreference = 'Stop'; Set-Location $PSScriptRoot
+Remove-Item $H -Recurse -Force -ErrorAction SilentlyContinue; New-Item $H -ItemType Directory | Out-Null
+dotnet build -c Release -p:Uji=1 -p:BaseIntermediateOutputPath=obj-uji\ -o "$H\app"; if ($LASTEXITCODE) { exit 1 }
+$env:PYTHONUTF8 = 1; $env:PYTHONDONTWRITEBYTECODE = 1
+$U = Resolve-Path ..\uji; $srv = @()
+function Tiruan($nama, $a) {
+  $script:srv += Start-Process python -ArgumentList $a -RedirectStandardOutput "$H\$nama.port" -RedirectStandardError "$H\$nama.err" -PassThru -NoNewWindow
+  for ($i = 0; $i -lt 100 -and -not (Get-Content "$H\$nama.port" -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 100 }
+  'http://localhost:' + (Get-Content "$H\$nama.port")
+}
+function Mulai($nama, $env2) {
+  New-Item "$H\$nama", "$H\$nama-data" -ItemType Directory | Out-Null
+  $env2 += @{ UJI = $nama; UJI_OUT = "$H\$nama"; UJI_FOLDER = "$H\$nama-data"; FX = "$U\rekaman"; UJI_JS = "$U" }
+  $env2.GetEnumerator() | ForEach-Object { Set-Item "env:$($_.Key)" $_.Value }
+  $p = Start-Process "$H\app\WidgetKuliah.exe" -PassThru; $null = $p.Handle
+  $env2.Keys | ForEach-Object { Remove-Item "env:$_" }; $p
+}
+function Selesai($nama, $p) {
+  if (-not $p.WaitForExit(120000)) { $p.Kill(); "GAGAL macet" | Add-Content "$H\$nama\log.txt" }
+  Write-Host "`n== $nama (keluar $($p.ExitCode))"; Get-Content "$H\$nama\log.txt" -Encoding UTF8 -ErrorAction SilentlyContinue | Write-Host
+  $p.ExitCode -eq 0
+}
+try {
+  $six = Tiruan six @("`"$U\sixpalsu.py`"", "`"$U\rekaman`""); $edu = Tiruan edu @("`"$U\edupalsu.py`"")
+  $ok = Selesai tampil (Mulai tampil @{})   # megang kursor, jadi sendirian
+  $a = Mulai six @{ UJI_SIX = $six }; $b = Mulai edu @{ UJI_EDU = $edu }
+  $ok = (Selesai six $a) -and $ok; $ok = (Selesai edu $b) -and $ok
+} finally { $srv | Stop-Process -Force -ErrorAction SilentlyContinue }
+if (-not $ok) { Write-Host 'ADA YANG GAGAL'; exit 1 }
+Write-Host 'Semua lolos'

@@ -5,3 +5,8 @@ __pycache__/
 
 # rancangan iPhone, belum dibangun
 rancangan-iphone.*
+
+# hasil rakitan Windows
+windows/bin/
+windows/obj*/
+windows/jadi/

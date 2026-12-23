@@ -1,0 +1,37 @@
+# Rakit dan tes versi Windows di Windows beneran: Windows 11 (ARM) dan Windows Server 2025 (x64, kernel yang sama kayak Windows 11 24H2).
+name: Windows
+on:
+  push: { branches: [windows, main], paths: ['windows/**', 'web/**', 'uji/**', '.github/workflows/windows.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  uji:
+    strategy: { fail-fast: false, matrix: { mesin: [windows-11-arm, windows-2025] } }
+    runs-on: ${{ matrix.mesin }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Jam WIB, dan server aslinya ditutup biar tes nggak pernah nyentuh SIX atau Edunex
+        shell: pwsh
+        run: |
+          tzutil /s "SE Asia Standard Time"
+          "0.0.0.0 six.itb.ac.id`n0.0.0.0 edunex.itb.ac.id`n0.0.0.0 sso-edunex.itb.ac.id`n0.0.0.0 api-edunex.cognisia.id" | Add-Content "$env:windir\System32\drivers\etc\hosts"
+      - name: Tes
+        shell: pwsh
+        run: windows\uji.ps1 "$env:RUNNER_TEMP\hasil"
+      - name: Rakit zip
+        if: always()
+        shell: pwsh
+        run: windows\rakit.ps1
+      - name: Buka dari zip kayak pengguna baru
+        if: always()
+        shell: pwsh
+        run: windows\uji-zip.ps1 "$env:RUNNER_TEMP\hasil"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: hasil-${{ matrix.mesin }}
+          path: |
+            ${{ runner.temp }}/hasil/**/*.png
+            ${{ runner.temp }}/hasil/**/*.txt
+            windows/jadi/*.zip
