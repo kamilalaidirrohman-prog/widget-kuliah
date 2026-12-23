@@ -164,8 +164,9 @@ extension Six {
 
     /// Jendela SIX yang kelihatan, udah login dan udah di kelasnya. Yang mencet lu sendiri. false: SIX-nya nggak bisa dibuka dari sini.
     func bukaKelas(_ id: String) async -> Bool {
-        while ngurusHadir { try? await Task.sleep(nanoseconds: 50_000_000) }
-        guard let a = akun, let k = jadwal.kelas.first(where: { $0.id == id }), let d = try? await diri(), akun?.cookie == a.cookie else { return false }
+        guard let a = akun, let k = jadwal.kelas.first(where: { $0.id == id }), let d = try? await diri() else { return false }
+        while ngurusHadir || nandain != nil { try? await Task.sleep(nanoseconds: 50_000_000) }   // jendelanya lagi dipakai buat nandain: jangan direbut
+        guard akun?.cookie == a.cookie else { return false }
         jendela.ditutup = { [weak self] in   // habis ditutup, langsung dicek. Lu mencet atau nggak di situ, widget nggak tahu
             guard let self, self.hadir[id]?.keadaan != "beres" else { return }
             self.ubah(id) { $0.dipencet = true; $0.dicek = .distantPast }

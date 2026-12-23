@@ -1,6 +1,7 @@
 #!/bin/sh
 # Bangun versi uji lalu jalanin semua tes lawan SIX dan Edunex tiruan di Mac ini. Nggak nyentuh widget yang kepasang.
 # Pakai: uji/jalan.sh [folder hasil]
+# Satu-satu: yang selesai duluan ngapus simpanan punya yang lain.
 set -u
 U=$(cd "$(dirname "$0")" && pwd); H=${1:-$(mktemp -d)}; mkdir -p "$H/kode/web"
 cp "$U"/../*.swift "$U/../build.sh" "$H/kode/"; cp "$U"/../web/* "$H/kode/web/"

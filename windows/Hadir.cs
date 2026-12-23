@@ -218,10 +218,10 @@ namespace WidgetKuliah
         /// Jendela SIX yang kelihatan, udah login dan udah di kelasnya. Yang mencet lu sendiri. false: SIX-nya nggak bisa dibuka dari sini.
         public async Task<bool> BukaKelas(string id)
         {
-            while (NgurusHadir) await Task.Delay(50);
             var a = Akun; var k = Jadwal.kelas.FirstOrDefault(x => x.id == id);
             if (a == null || k == null) return false;
             Diri d; try { d = await DiriSaya(); } catch (Galat) { return false; }
+            while (NgurusHadir || Nandain != null) await Task.Delay(50);   // jendelanya lagi dipakai buat nandain: jangan direbut
             if (Akun?.cookie != a.cookie) return false;
             Jendela.Ditutup = async () =>   // habis ditutup, langsung dicek. Lu mencet atau nggak di situ, widget nggak tahu
             {

@@ -34,6 +34,7 @@ Yang dikirim cuma file dan teks yang kelihatan di layar, setelah lu klik **Ya, k
 
 - Jenis file: PDF, Word, Excel, PowerPoint, ZIP, RAR, JPG, PNG. Paling besar 100 MB.
 - Satu file sekali kumpul. Kalau lebih, jadiin ZIP dulu.
+- Naruh file yang namanya sama kayak di draf lu berarti gantiin yang lama.
 - Teks jawaban wajib diisi, ngikutin aturan Edunex. Kalau draf lu di Edunex ada gambar, tabel, atau tautannya, teksnya dikirim utuh dan cuma bisa diubah di web Edunex.
 - Setelah terkumpul, nggak bisa diganti dari widget.
 - Tugas kelompok tetap lewat web Edunex.

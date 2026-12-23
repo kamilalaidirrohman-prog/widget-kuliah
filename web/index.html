@@ -227,7 +227,10 @@ function form(){const t=T[open],h=`<div class="form"><button class="back" data-a
  +(x.step==='ask'?`<p>Kumpulin sekarang? ${t[2]==='Telat'?'Ini udah lewat deadline, jadi bakal kecatet telat. ':''}Setelah terkumpul, nggak bisa diganti dari widget.</p><div class="row"><button class="btn" data-a="yes">Ya, kumpulin</button><button class="lnk" data-a="no">Batal</button></div>`
  :x.step==='send'?`<div class="row"><button class="btn" id="lk" disabled>${lagiKirim()}</button></div>`:`<div class="row"><button class="btn" data-a="ask">Kumpulin</button>${btnWeb}</div>`)+'</div></div>'}
 const size=b=>b>=1e6?(b/1e6).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1e3))+' KB';
-function take(x){const file=x instanceof File?x:x?.[0];if(!file||F.step==='send')return;F.step='';if(x.length>1)F.err='Baru bisa satu file sekaligus. Jadiin ZIP dulu, terus taruh lagi.';else if(!/\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png)$/i.test(file.name))F.err='Edunex nggak nerima jenis file ini. Pakai PDF, Office, ZIP, RAR, JPG, atau PNG.';else if(file.size>100e6)F.err='File-nya lebih dari 100 MB. Kecilin dulu, terus coba lagi.';else if(!file.size)F.err='File-nya kosong. Cek lagi file lu.';else{F.file=file;F.err=''}draw()}
+function take(x){const file=x instanceof File?x:x?.[0];if(!file||F.step==='send')return;F.step='';if(x.length>1)F.err='Baru bisa satu file sekaligus. Jadiin ZIP dulu, terus taruh lagi.';else if(!/\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png)$/i.test(file.name))F.err='Edunex nggak nerima jenis file ini. Pakai PDF, Office, ZIP, RAR, JPG, atau PNG.';else if(file.size>100e6)F.err='File-nya lebih dari 100 MB. Kecilin dulu, terus coba lagi.';else if(!file.size)F.err='File-nya kosong. Cek lagi file lu.';else{F.file=file;F.err='';timpa()}draw()}
+// File baru yang namanya sama kayak di draf = gantinya: yang lama dilepas. Bisa dipakai lagi dari tombolnya.
+const sama=s=>s.normalize('NFC');
+function timpa(){F.lama.forEach(l=>{const x=!!F.file&&sama(l.n)===sama(F.file.name);if(x)l.pakai=false;else if(l.ganti)l.pakai=true;l.ganti=x})}
 // file: satu File, atau daftar file yang ditaruh
 function go(i,file){open=i;F=isiF(T[i]);draw();if(file&&!T[i][4].match(/ok|tutup/)&&!T[i][5]&&!(T[i][13].mulai>Date.now()))take(file);document.querySelector('.back').focus({preventScroll:true})}
 const focusA=a=>document.querySelector(`[data-a=${a}]`)?.focus({preventScroll:true});
@@ -325,9 +328,8 @@ $('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))ki
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)kirim(b.dataset.k)});
 window.terima=x=>{for(const i in x.hadir||{})if(x.hadir[i][0]==='beres'&&S.hadir?.[i]?.[0]!=='beres')$('live').textContent='Hadir. Udah kecatet di SIX.';S=x;susun();drawDay();gerak(5000)};
 // Lagi ngisi formulir: isiannya nggak diganggu, kecuali drafnya di Edunex emang berubah.
-const sama=s=>s.normalize('NFC');
 window.terimaTugas=x=>{U=x;if(x.buang)BUANG=new Set(x.buang);susunTugas();if(open<0)F={};
- if(open>=0&&!F.beres){const n=isiF(T[open]);if(!berubahF()||F.baru)F={...n,err:F.err,cek:F.cek,baru:x.sibuk&&F.baru};else if(n.tanda===F.tanda||F.step)return;else F={...n,file:F.file&&n.lama.some(l=>sama(l.n)===sama(F.file.name))&&!F.lama.some(l=>sama(l.n)===sama(F.file.name))?null:F.file,text:F.text===F.asli?n.text:F.text,err:F.err}}
+ if(open>=0&&!F.beres){const n=isiF(T[open]);if(!berubahF()||F.baru)F={...n,err:F.err,cek:F.cek,baru:x.sibuk&&F.baru};else if(n.tanda===F.tanda||F.step)return;else F={...n,file:F.file&&n.lama.some(l=>sama(l.n)===sama(F.file.name))&&!F.lama.some(l=>sama(l.n)===sama(F.file.name))?null:F.file,text:F.text===F.asli?n.text:F.text,err:F.err};timpa()}
  drawTask()};
 tema();draw();gerak(5000);kirim('siap');
 </script></body></html>

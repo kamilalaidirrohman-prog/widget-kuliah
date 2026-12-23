@@ -193,9 +193,10 @@ extension App {
         }
         cek("\(langkah) langkah acak tanpa mati", true)
         // habis dikacauin, semuanya harus balik normal
+        six.jendela.tanya = { _, _ in true }; for t in tugas { await t.value }; six.jendela.tutup()   // yang masih jalan ditunggu dulu
         _ = await server("/_mode/biasa"); _ = await edu("/_mode/biasa"); _ = await edu("/_gagal/"); six.jendela.tanya = { _, _ in true }
         cek("nggak ada yang nyangkut", await tunggu(30) { !self.six.ngurusHadir && self.six.nandain == nil && !self.six.sibuk && !self.edunex.ngirim && !self.edunex.sibuk }, "\(six.ngurusHadir) \(six.nandain ?? "-") \(six.sibuk) \(edunex.ngirim) \(edunex.sibuk)")
-        six.keluar(); _ = await server("/_tombol/buka"); await six.masuk("khongguan=abc123"); _ = await tunggu(10) { !self.six.sibuk }; await six.cekHadir(); await six.tandai("2194341"); cek("tandai hadir masih jalan", six.hadir["2194341"]?.keadaan == "beres", six.hadir["2194341"]?.keadaan ?? six.pesan)
+        six.keluar(); _ = await server("/_tombol/buka"); await six.masuk("khongguan=abc123"); _ = await tunggu(10) { !self.six.sibuk }; await six.cekHadir(); await six.tandai("2194341"); cek("tandai hadir masih jalan", six.hadir["2194341"]?.keadaan == "beres", "\(six.hadir["2194341"].map { "\($0)" } ?? "-") pesan \(six.pesan) akun \(six.akun != nil) kelas \(six.lagiJalan.count) tekan \(await server("/_tekan"))")
         edunex.keluar(); _ = await tunggu(5) { !self.edunex.sibuk }; await edunex.masuk("aaa.bbb.ccc"); cek("daftar tugas masih jalan", edunex.daftar.tugas.count == 13, "\(edunex.daftar.tugas.count) \(edunex.pesan)")
         let s = ((try? JSONSerialization.jsonObject(with: Data(await edu("/_semua").utf8))) as? [[Any]]) ?? []
         cek("nggak ada jawaban dobel", s.count == 13 && s.allSatisfy { ($0[1] as? [Any])?.count ?? 9 <= 1 }); cek("nggak ada file dobel", s.allSatisfy { let n = (($0[1] as? [[String: Any]])?.first?["files"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }; return Set(n).count == n.count })
@@ -272,9 +273,10 @@ extension App {
             await buka(4); _ = await js("const d=new DataTransfer();d.items.add(new File(['a'],'a.pdf'));d.items.add(new File(['b'],'b.pdf'));document.querySelector('.drop').dispatchEvent(new DragEvent('drop',{dataTransfer:d,bubbles:true,cancelable:true}));return 1"); f = await formulir(); cek("dua file sekaligus: dikasih tahu", f.contains("satu file"), f)
             let u = berkas("Diedit.pdf"); await taruh(u); await tulis("x"); try? FileManager.default.setAttributes([.modificationDate: Date() + 60], ofItemAtPath: u.path); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk(); cek("file-nya diedit setelah dipilih: diminta pilih lagi", f.contains("berubah") && l.isEmpty, jejak(l) + " " + f)
             // halaman keburu dimuat ulang pas tugas lain lagi dikirim
-            await taruh(berkas("Empat.pdf")); _ = await edu("/_gagal/lambat"); _ = await js("window.HK=[];const h=hasilKumpul;window.hasilKumpul=x=>{HK.push(x);h(x)};document.querySelector('[data-a=ask]').click();document.querySelector('[data-a=yes]').click();return 1"); _ = await tunggu(3) { self.edunex.ngirim }
+            await taruh(berkas("Empat.pdf")); _ = await edu("/_gagal/kirim"); await kirim(); await taruh(berkas("Empat.pdf", 7000)); f = await formulir(); cek("naruh file bernama sama: yang lama dilepas, dan kelihatan", f.contains("Nggak ikut dikumpulin"), f); await gambar("kumpul-ganti", out)
+            _ = await edu("/_gagal/lambat"); _ = await js("window.HK=[];const h=hasilKumpul;window.hasilKumpul=x=>{HK.push(x);h(x)};document.querySelector('[data-a=ask]').click();document.querySelector('[data-a=yes]').click();return 1"); _ = await tunggu(3) { self.edunex.ngirim }
             await kumpulin(["id": 6, "lepas": [Int](), "tanda": "", "teks": "x"]); let hk = await js("return HK.filter(x=>x.id===6).map(x=>x.hasil).join()"); cek("tugas lain pas masih ngirim: ditolak dengan kabar", hk == "gagal", hk); _ = await tunggu(20) { !self.edunex.ngirim }; await siap()
-            t = await terkumpul(4); cek("yang lagi dikirim tetap beres", t)
+            t = await terkumpul(4); j = await jawab(4); cek("yang lagi dikirim tetap beres, isinya cuma file yang baru", t && (j[0]["files"] as? [Any])?.count == 1, "\((j[0]["files"] as? [Any])?.count ?? -1) file")
             _ = await js("if(open>=0)A.back();return 1"); await buka(6); _ = await js("U={...U,tugas:[]};A.back();return 1"); let er = await js("return errs.join('; ')"); cek("nggak ada galat di halaman", er == "", er)
             return beres
         }
