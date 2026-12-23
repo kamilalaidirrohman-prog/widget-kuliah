@@ -277,7 +277,7 @@ extension App {
             _ = await edu("/_gagal/lambat"); _ = await js("window.HK=[];const h=hasilKumpul;window.hasilKumpul=x=>{HK.push(x);h(x)};document.querySelector('[data-a=ask]').click();document.querySelector('[data-a=yes]').click();return 1"); _ = await tunggu(3) { self.edunex.ngirim }
             await kumpulin(["id": 6, "lepas": [Int](), "tanda": "", "teks": "x"]); let hk = await js("return HK.filter(x=>x.id===6).map(x=>x.hasil).join()"); cek("tugas lain pas masih ngirim: ditolak dengan kabar", hk == "gagal", hk); _ = await tunggu(20) { !self.edunex.ngirim }; await siap()
             t = await terkumpul(4); j = await jawab(4); cek("yang lagi dikirim tetap beres, isinya cuma file yang baru", t && (j[0]["files"] as? [Any])?.count == 1, "\((j[0]["files"] as? [Any])?.count ?? -1) file")
-            _ = await js("if(open>=0)A.back();return 1"); await buka(6); _ = await js("U={...U,tugas:[]};A.back();$('pick').onchange({target:{files:[new File([1],'a.pdf')]}});return 1"); let er = await js("return errs.join('; ')"); cek("nggak ada galat di halaman", er == "", er)
+            _ = await js("if(open>=0)A.back();return 1"); await buka(6); let tt = await js("U={...U,tugas:[]};A.back();$('pick').onchange({target:{files:[new File([1],'a.pdf')]}});return F.file?'kebawa':'aman'"); cek("milih file setelah formulirnya ketutup: diabaikan", tt == "aman", tt); let er = await js("return errs.join('; ')"); cek("nggak ada galat di halaman", er == "", er)
             return beres
         }
 

@@ -428,7 +428,7 @@ namespace WidgetKuliah
                 await Gagal("lambat"); await Js("window.HK=[];const h=hasilKumpul;window.hasilKumpul=x=>{HK.push(x);h(x)};return 1"); await Pencet(); await Tunggu(3, () => edunex.Ngirim);
                 await Kumpulin(new Dictionary<string, object> { ["id"] = 6, ["lepas"] = new object[0], ["tanda"] = "", ["teks"] = "x" }, null); await Task.Delay(100); g2 = await Js("return HK.filter(x=>x.id===6).map(x=>x.hasil).join()"); Pastiin("tugas lain pas masih ngirim: ditolak dengan kabar", g2 == "gagal", g2);
                 await Tunggu(20, () => !edunex.Ngirim); await Siap(); Pastiin("yang lagi dikirim tetap beres, isinya cuma file yang baru", await Terkumpul(4) && Nama((await Jawab(4))[0]).Count == 1);
-                await Js("if(open>=0)A.back();return 1"); await Buka(6); await Js("U={...U,tugas:[]};A.back();$('pick').onchange({target:{files:[new File([1],'a.pdf')]}});return 1"); g2 = await Js("return errs.join('; ')"); Pastiin("nggak ada galat di halaman", g2 == "", g2);
+                await Js("if(open>=0)A.back();return 1"); await Buka(6); g2 = await Js("U={...U,tugas:[]};A.back();$('pick').onchange({target:{files:[new File([1],'a.pdf')]}});return F.file?'kebawa':'aman'"); Pastiin("milih file setelah formulirnya ketutup: diabaikan", g2 == "aman", g2); g2 = await Js("return errs.join('; ')"); Pastiin("nggak ada galat di halaman", g2 == "", g2);
                 return;
             }
             foreach (var x in new[] { new[] { "3", "tugas kelompok" }, new[] { "8", "Belum bisa dikumpulin" }, new[] { "11", "udah ditutup" }, new[] { "10", "udah terkumpul" } })
