@@ -138,17 +138,18 @@ namespace WidgetKuliah
             Pastiin("sudutnya tembus ke wallpaper", sudut.ToArgb() == sudutAsli.ToArgb() && tengahSisi.ToArgb() != sudutAsli.ToArgb(), sudut + " " + sudutAsli + " " + tengahSisi);
 
             // Win+D
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+            var shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+            void TampilinDesktop() => shell.GetType().InvokeMember("ToggleDesktop", System.Reflection.BindingFlags.InvokeMethod, null, shell, null);
             var isi = new Point(Left + Width / 2, Top + Height / 2);
             var ada = Process.GetProcessesByName("explorer").Length > 0;
             Cetak("explorer " + ada + ", depan " + W32.Kelas(W32.GetForegroundWindow()));
             if (ada)
             {
                 var kerja = new Form { Text = "Lagi kerja", Bounds = new Rectangle(0, 0, 500, 400) }; kerja.Show(); kerja.Activate(); await Task.Delay(500);
-                shell.ToggleDesktop(); await Task.Delay(1800);
+                TampilinDesktop(); await Task.Delay(1800);
                 Layar("layar-win-d");
                 Pastiin("Win+D: widget tetap kelihatan", Kena(isi) && !kerja.Bounds.IntersectsWith(new Rectangle(isi, Size.Empty)), "depan " + W32.Kelas(W32.GetForegroundWindow()) + ", naik " + diAtas + ", kena " + W32.Kelas(WindowFromPoint(isi)));
-                shell.ToggleDesktop(); await Task.Delay(1500);
+                TampilinDesktop(); await Task.Delay(1500);
                 kerja.Bounds = new Rectangle(Left - 50, Top + 100, 400, 300); kerja.Activate(); await Task.Delay(700);
                 Pastiin("habis Win+D balik ke belakang", GetAncestor(WindowFromPoint(new Point(Left + 100, Top + 200)), 2) == kerja.Handle && !diAtas, "naik " + diAtas);
                 kerja.Close();
