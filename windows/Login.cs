@@ -73,7 +73,7 @@ namespace WidgetKuliah
                 // SIX nolak alamat langsungnya: pakai halaman login biasa, tombolnya ada di situ.
                 if (e.HttpStatusCode >= 400) { if (c.Source.StartsWith(Six.Asal + "/login/MS365")) c.Navigate(Six.Asal + "/login"); return; }
                 if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled || e.WebErrorStatus == CoreWebView2WebErrorStatus.ConnectionAborted) return;
-                c.NavigateToString("<body style='font:15px Segoe UI;padding:40px'><p>" + (edunex ? "Edunex nggak ngerespons. Tutup jendela ini, terus coba lagi nanti." : "Nggak bisa nyambung. Cek internet lu, terus tutup jendela ini dan coba lagi.") + "</p></body>");
+                c.NavigateToString("<body style='font:15px Segoe UI;padding:40px'><p>" + (edunex ? "Edunex tidak merespons. Tutup jendela ini, lalu coba lagi nanti." : "Tidak dapat terhubung. Periksa sambungan internet kamu, tutup jendela ini, lalu coba lagi.") + "</p></body>");
             };
         }
 

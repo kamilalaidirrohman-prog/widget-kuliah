@@ -10,7 +10,7 @@ day=0;now=v=23;drawDay();await W8(()=>vis===v);return q('.hero').innerText;
 //---
 now=v=5;drawDay();await W8(()=>vis===v);return q('.hero').innerText;
 //---
-now=v=jamNow();drawDay();await W8(()=>vis===v);q('[data-t="0"]').click();take(new File(['x'],'Laporan.pdf'));q('#txt').value='Terlampir';q('#txt').oninput({target:q('#txt')});now=0;detak();const teks=q('#txt').value;q('[data-a=ask]').click();const tanya=q('.form').innerText.includes('Kumpulin sekarang?');q('[data-a=no]').click();return JSON.stringify({teks,tanya,err:q('.err')?.textContent,sisa:T.filter(t=>t[4]!=='ok').length});
+now=v=jamNow();drawDay();await W8(()=>vis===v);q('[data-t="0"]').click();take(new File(['x'],'Laporan.pdf'));q('#txt').value='Terlampir';q('#txt').oninput({target:q('#txt')});now=0;detak();const teks=q('#txt').value;q('[data-a=ask]').click();const tanya=q('.form').innerText.includes('Kumpulkan sekarang?');q('[data-a=no]').click();return JSON.stringify({teks,tanya,err:q('.err')?.textContent,sisa:T.filter(t=>t[4]!=='ok').length});
 //---
 q('[data-a=back]').click();q('[data-t="3"]').click();return q('.form').innerText;
 //---

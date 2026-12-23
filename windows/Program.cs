@@ -111,7 +111,7 @@ namespace WidgetKuliah
             try { await SiapinHalaman(); }
             catch (WebView2RuntimeNotFoundException)
             {
-                if (MessageBox.Show("Widget Kuliah butuh Microsoft Edge WebView2, yang biasanya udah ada di Windows 11.\n\nBuka halaman download resminya?", "Widget Kuliah", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                if (MessageBox.Show("Widget Kuliah memerlukan Microsoft Edge WebView2, yang biasanya sudah tersedia di Windows 11.\n\nBuka halaman unduhan resminya?", "Widget Kuliah", MessageBoxButtons.YesNo) == DialogResult.Yes)
                     BukaAlamat("https://developer.microsoft.com/microsoft-edge/webview2/consumer/");
                 Selesai(); return;
             }
@@ -172,16 +172,16 @@ namespace WidgetKuliah
             }
         }
 
-        /// Dari tombol "Ya, kumpulin" di halaman.
+        /// Dari tombol "Ya, kumpulkan" di halaman.
         async Task Kumpulin(Dictionary<string, object> i, string berkas)
         {
             if (!(i.Ambil("id") is int id) || !(i.Ambil("tanda") is string tanda) || edunex.Lagi == id) return;
             void Lapor(object x) => Kirim("window.hasilKumpul&&hasilKumpul(" + Json.Tulis(x) + ")");
-            if (edunex.Ngirim) { Lapor(new { id, hasil = "gagal", pesan = "Tugas lain lagi dikumpulin. Tunggu sampai beres, terus coba lagi." }); return; }
+            if (edunex.Ngirim) { Lapor(new { id, hasil = "gagal", pesan = "Tugas lain sedang dikumpulkan. Tunggu hingga selesai, lalu coba lagi." }); return; }
             if (i.Ambil("nama") is string nama)   // file yang sama persis kayak yang kelihatan di layar
             {
                 var f = string.IsNullOrEmpty(berkas) ? null : new FileInfo(berkas);
-                if (f == null || !f.Exists || f.Name.Normalize() != nama.Normalize() || f.Length != Convert.ToInt64(i.Ambil("ukuran")) || Math.Abs(f.LastWriteTimeUtc.Ms() - Convert.ToDouble(i.Ambil("diubah"))) > 2000) { Lapor(new { id, hasil = "gagal", pesan = "File-nya berubah atau nggak bisa dibaca. Klik kotaknya, terus pilih lagi." }); return; }
+                if (f == null || !f.Exists || f.Name.Normalize() != nama.Normalize() || f.Length != Convert.ToInt64(i.Ambil("ukuran")) || Math.Abs(f.LastWriteTimeUtc.Ms() - Convert.ToDouble(i.Ambil("diubah"))) > 2000) { Lapor(new { id, hasil = "gagal", pesan = "File berubah atau tidak dapat dibaca. Klik kotaknya, lalu pilih lagi." }); return; }
             }
             else berkas = null;
             var h = await edunex.Kumpulin(new Kiriman { Id = id, Teks = i.Ambil("teks") as string, Berkas = berkas, Lepas = Json.Baca<int[]>(Json.Tulis(i.Ambil("lepas"))) ?? new int[0], Tanda = tanda }, n => Lapor(new { id, persen = n }));
@@ -219,16 +219,16 @@ namespace WidgetKuliah
             void Garis() => menu.Items.Add(new ToolStripSeparator());
             Baris("Ukuran kecil", () => Ukuran(true), setelan.kecil);
             Baris("Ukuran normal", () => Ukuran(false), !setelan.kecil);
-            Baris("Taruh di pojok kanan atas", Pojok);
+            Baris("Letakkan di pojok kanan atas", Pojok);
             Garis();
             if (six.Akun != null) { Baris("Perbarui jadwal sekarang", () => Jalan(six.Perbarui())); Baris("Keluar dari SIX", six.Keluar); }
             else Baris("Login ke SIX", login.Buka);
             Garis();
             if (edunex.Akun != null) { Baris("Perbarui tugas sekarang", () => Jalan(edunex.Perbarui())); Baris("Keluar dari Edunex", () => Jalan(edunex.Keluar())); }
-            else if (edunex.Pesan == "mati" || edunex.Pesan == "offline") Baris("Cek Edunex sekarang", () => Jalan(edunex.Perbarui()));
+            else if (edunex.Pesan == "mati" || edunex.Pesan == "offline") Baris("Periksa Edunex sekarang", () => Jalan(edunex.Perbarui()));
             else Baris("Login ke Edunex", loginEdunex.Buka);
             Garis();
-            Baris("Buka otomatis pas Windows nyala", () => Otomatis = !Otomatis, Otomatis);
+            Baris("Buka otomatis saat Windows dinyalakan", () => Otomatis = !Otomatis, Otomatis);
             Baris("Keluar dari Widget Kuliah", Selesai);
         }
 

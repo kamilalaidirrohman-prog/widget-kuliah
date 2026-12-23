@@ -80,6 +80,6 @@ import WebKit
     }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
         guard (e as NSError).code != NSURLErrorCancelled, (e as NSError).domain == NSURLErrorDomain else { return }
-        w.loadHTMLString("<body style='font:15px -apple-system;padding:40px'><p>\(edunex ? "Edunex nggak ngerespons. Tutup jendela ini, terus coba lagi nanti." : "Nggak bisa nyambung. Cek internet lu, terus tutup jendela ini dan coba lagi.")</p></body>", baseURL: nil)
+        w.loadHTMLString("<body style='font:15px -apple-system;padding:40px'><p>\(edunex ? "Edunex tidak merespons. Tutup jendela ini, lalu coba lagi nanti." : "Tidak dapat terhubung. Periksa sambungan internet kamu, tutup jendela ini, lalu coba lagi.")</p></body>", baseURL: nil)
     }
 }

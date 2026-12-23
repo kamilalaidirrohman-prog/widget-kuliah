@@ -35,7 +35,7 @@ namespace WidgetKuliah
         public async Task<HasilKirim> Kumpulin(Kiriman k, Action<int> maju)
         {
             var t = Daftar.tugas.FirstOrDefault(x => x.id == k.Id);
-            if (Ngirim || Akun == null || t == null) return new HasilKirim { hasil = "gagal", pesan = "Belum ada yang dikirim. Login ke Edunex dulu, terus coba lagi." };
+            if (Ngirim || Akun == null || t == null) return new HasilKirim { hasil = "gagal", pesan = "Belum ada yang dikirim. Login ke Edunex, lalu coba lagi." };
             Lagi = k.Id; pengirim = Akun.cookie; adaDraf = false;
             SetThreadExecutionState(0x80000001);   // laptop jangan tidur di tengah unggah
             try
@@ -48,13 +48,13 @@ namespace WidgetKuliah
             catch (Exception e) when (e is Galat || e is IOException || e is UnauthorizedAccessException)
             {
                 var p = Galat.Dari(e);
-                var sebab = p == "habis" ? "Sesi Edunex lu habis, login lagi dulu." : p == "jeda" ? "Edunex minta jeda dulu. Coba lagi nanti." : p == "berubah" ? "Edunex berubah, jadi widget nggak bisa lanjut. Kumpulin lewat webnya." : "Edunex nggak ngerespons. Coba lagi.";
-                return new HasilKirim { hasil = adaDraf ? "draf" : "gagal", pesan = (adaDraf ? "File lu udah kesimpen jadi draf di Edunex, tapi belum dikumpulin. " : "Belum ada yang dikumpulin. ") + sebab };
+                var sebab = p == "habis" ? "Sesi Edunex kamu berakhir. Silakan login lagi." : p == "jeda" ? "Edunex meminta jeda. Coba lagi nanti." : p == "berubah" ? "Edunex berubah sehingga widget tidak dapat melanjutkan. Kumpulkan melalui webnya." : "Edunex tidak merespons. Coba lagi.";
+                return new HasilKirim { hasil = adaDraf ? "draf" : "gagal", pesan = (adaDraf ? "File tersimpan sebagai draf di Edunex, tetapi belum dikumpulkan. " : "Belum ada yang dikumpulkan. ") + sebab };
             }
             catch (Exception e)   // apa pun yang nggak kepikiran: tetap dikabarin, jangan bikin formulirnya nyangkut
             {
                 Program.Catat(e);
-                return new HasilKirim { hasil = "ragu", pesan = "Ada yang salah di widget, jadi nggak ketahuan sampai mana. Cek dulu di Edunex sebelum ngumpulin lagi." };
+                return new HasilKirim { hasil = "ragu", pesan = "Terjadi kesalahan pada widget, jadi hasilnya belum pasti. Periksa di Edunex sebelum mengumpulkan lagi." };
             }
             finally { Lagi = null; SetThreadExecutionState(0x80000000); }
         }
@@ -68,17 +68,17 @@ namespace WidgetKuliah
             {
                 Beres(t.id, j);
                 if (k.Berkas != null ? Berkas(j).Any(b => (b.Ambil("name") as string)?.Normalize() == Path.GetFileName(k.Berkas).Normalize()) : k.Teks == null || Html(k.Teks) == j.Ambil("answer") as string) return;
-                throw new Batal("Tugas ini ternyata udah terkumpul sebelumnya, jadi isian yang barusan nggak ikut dikirim. Cek yang terkumpul di Edunex.", "cek");
+                throw new Batal("Tugas ini ternyata sudah terkumpul sebelumnya, jadi isian terbaru tidak ikut dikirim. Periksa yang terkumpul di Edunex.", "cek");
             }
-            if (new[] { a.Ambil("type"), a.Ambil("tasks_type") }.OfType<string>().Any(s => s != "" && !s.Equals("PERSONAL", StringComparison.OrdinalIgnoreCase))) throw new Batal("Ini tugas kelompok. Kumpulinnya lewat web Edunex.");
+            if (new[] { a.Ambil("type"), a.Ambil("tasks_type") }.OfType<string>().Any(s => s != "" && !s.Equals("PERSONAL", StringComparison.OrdinalIgnoreCase))) throw new Batal("Ini tugas kelompok. Kumpulkan melalui web Edunex.");
             var buka = a.Ambil("open_status") as string;
-            if (buka == "overdue") throw new Batal("Tugasnya udah ditutup, jadi nggak ada yang dikirim.");
-            if (buka == "close" || buka == "closed") throw new Batal("Tugasnya belum dibuka dosennya, jadi nggak ada yang dikirim.");
-            if (Tanda(j) != k.Tanda) throw new Batal("Draf tugas ini baru aja berubah di Edunex. Cek lagi isinya, terus kumpulin ulang.");
+            if (buka == "overdue") throw new Batal("Tugas ini sudah ditutup, jadi tidak ada yang dikirim.");
+            if (buka == "close" || buka == "closed") throw new Batal("Tugas ini belum dibuka oleh dosen, jadi tidak ada yang dikirim.");
+            if (Tanda(j) != k.Tanda) throw new Batal("Draf tugas ini baru saja berubah di Edunex. Periksa kembali isinya, lalu kumpulkan ulang.");
             var bawa = Berkas(j).Where((_, i) => !k.Lepas.Contains(i)).ToList();
             var teks = k.Teks != null ? Html(k.Teks) : j.Ambil("answer") as string ?? "";
-            if (teks == "") throw new Batal("Isi teks jawabannya dulu. Edunex mewajibkan ini.");
-            if (k.Berkas == null && bawa.Count == 0 && Ya(a.Ambil("file_required")) != false) throw new Batal("Pilih file tugasnya dulu.");
+            if (teks == "") throw new Batal("Isi teks jawaban terlebih dahulu. Edunex mewajibkannya.");
+            if (k.Berkas == null && bawa.Count == 0 && Ya(a.Ambil("file_required")) != false) throw new Batal("Pilih file tugas terlebih dahulu.");
 
             // 2. file
             if (k.Berkas != null) bawa.Add(new Dictionary<string, object> { ["file"] = await Unggah(k.Berkas, a, t, maju), ["name"] = Path.GetFileName(k.Berkas).Normalize() });
@@ -87,12 +87,12 @@ namespace WidgetKuliah
             if (j == null || k.Teks != null || k.Berkas != null || k.Lepas.Length > 0)
             {
                 var (_, lagi) = await Mentah(t);   // unggahnya bisa lama: pastiin nggak ada yang berubah selama itu
-                if (Tanda(lagi) != k.Tanda || Ya(lagi.Ambil("is_sent")) == true) throw new Batal("Tugas ini baru aja berubah di Edunex. Cek lagi, terus kumpulin ulang.");
+                if (Tanda(lagi) != k.Tanda || Ya(lagi.Ambil("is_sent")) == true) throw new Batal("Tugas ini baru saja berubah di Edunex. Periksa kembali, lalu kumpulkan ulang.");
                 var kode = await Tulis(j == null ? "POST" : "PATCH", "/course/task/answers" + (j == null ? "" : "/" + Angka(j.Ambil("id"))), new { data = new { attributes = new { task_id = t.id, files = bawa, answer = teks, is_sent = 0 } } });
-                if (kode >= 400 && kode < 500) throw new Batal($"Edunex nolak jawabannya (kode {kode}). Belum ada yang dikumpulin.");
+                if (kode >= 400 && kode < 500) throw new Batal($"Edunex menolak jawaban ini (kode {kode}). Belum ada yang dikumpulkan.");
                 if (kode >= 200 && kode < 300) adaDraf = true;
                 (a, j) = await Mentah(t);
-                if (j == null || !Alamat(Berkas(j)).SequenceEqual(Alamat(bawa))) throw new Batal("Drafnya nggak kesimpen di Edunex. Belum ada yang dikumpulin, coba lagi.");
+                if (j == null || !Alamat(Berkas(j)).SequenceEqual(Alamat(bawa))) throw new Batal("Draf tidak tersimpan di Edunex. Belum ada yang dikumpulkan, coba lagi.");
             }
             adaDraf = true;
 
@@ -101,10 +101,10 @@ namespace WidgetKuliah
             maju(-1);
             var kode2 = await Tulis("PATCH", "/course/task/answers/" + id, new { data = new { attributes = new { is_sent = 1 } } });
             Dictionary<string, object> ulang;
-            try { ulang = (await Mentah(t)).j; } catch (Exception e) when (e is Galat || e is Batal) { throw new Batal("Udah dikirim, tapi Edunex nggak ngerespons pas dicek ulang. Pastiin di Edunex dulu sebelum ngumpulin lagi.", "ragu"); }
-            if (Ya(ulang.Ambil("is_sent")) != true) throw new Batal("File lu udah kesimpen jadi draf di Edunex, tapi belum terkumpul" + (kode2 < 400 ? "" : $" (kode {kode2})") + ". Coba lagi, atau kumpulin lewat webnya.", "draf");
+            try { ulang = (await Mentah(t)).j; } catch (Exception e) when (e is Galat || e is Batal) { throw new Batal("Sudah dikirim, tetapi Edunex tidak merespons saat diperiksa ulang. Pastikan di Edunex sebelum mengumpulkan lagi.", "ragu"); }
+            if (Ya(ulang.Ambil("is_sent")) != true) throw new Batal("File tersimpan sebagai draf di Edunex, tetapi belum terkumpul" + (kode2 < 400 ? "" : $" (kode {kode2})") + ". Coba lagi atau kumpulkan melalui webnya.", "draf");
             Beres(t.id, ulang);
-            if (!Alamat(Berkas(ulang)).SequenceEqual(Alamat(bawa))) throw new Batal("Tugasnya udah terkumpul, tapi file-nya nggak kelihatan di Edunex. Cek langsung di Edunex sekarang.", "cek");
+            if (!Alamat(Berkas(ulang)).SequenceEqual(Alamat(bawa))) throw new Batal("Tugas sudah terkumpul, tetapi file tidak terlihat di Edunex. Periksa langsung di Edunex sekarang.", "cek");
             try { await Tulis("DELETE", $"/blob-storage//task/{t.id}/export", null); } catch (Galat) { }   // website Edunex juga gini: zip "download semua jawaban" punya dosen dibikin ulang
         }
 
@@ -121,17 +121,17 @@ namespace WidgetKuliah
         {
             if (!((await Ambil(AlamatTugas(t.kursus)) as Dictionary<string, object>).Ambil("data") is object[] d)) throw new Galat("berubah", "tugas " + t.kursus);
             var a = d.OfType<Dictionary<string, object>>().FirstOrDefault(x => Angka(x.Ambil("id")) == t.id).Ambil("attributes") as Dictionary<string, object>;
-            if (!(a.Ambil("answers") is object[] j)) throw new Batal("Tugasnya udah nggak ada di Edunex, jadi nggak ada yang dikirim.");
+            if (!(a.Ambil("answers") is object[] j)) throw new Batal("Tugas ini sudah tidak ada di Edunex, jadi tidak ada yang dikirim.");
             return (a, JawabanSaya(j));
         }
 
         async Task<string> Unggah(string f, Dictionary<string, object> a, Tugas t, Action<int> maju)
         {
-            if (!Jenis.TryGetValue(Path.GetExtension(f).ToLowerInvariant(), out var jenis)) throw new Batal("Edunex nggak nerima jenis file ini.");
+            if (!Jenis.TryGetValue(Path.GetExtension(f).ToLowerInvariant(), out var jenis)) throw new Batal("Edunex tidak menerima jenis file ini.");
             var info = new FileInfo(f);
-            if (!info.Exists || info.Length == 0) throw new Batal("File-nya nggak bisa dibaca. Mungkin udah dipindah atau dihapus. Pilih lagi.");
-            if (info.Length > 100000000) throw new Batal("File-nya lebih dari 100 MB.");
-            try { using (Buka(f)) { } } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { throw new Batal("File-nya nggak bisa dibaca. Tutup dulu aplikasi yang lagi pakai file itu, terus coba lagi."); }
+            if (!info.Exists || info.Length == 0) throw new Batal("File tidak dapat dibaca. Mungkin sudah dipindahkan atau dihapus. Pilih lagi.");
+            if (info.Length > 100000000) throw new Batal("Ukuran file lebih dari 100 MB.");
+            try { using (Buka(f)) { } } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { throw new Batal("File tidak dapat dibaca. Tutup aplikasi yang sedang menggunakan file itu, lalu coba lagi."); }
             var aku = Angka((await Ambil("/login/me") as Dictionary<string, object>).Ambil("id")) ?? throw new Galat("berubah", "/login/me");
             var tempat = new List<string> { DateTime.Now.Year.ToString(), t.kursus + "-" + (a.Ambil("course_name") as string ?? t.matkul) };
             if (a.Ambil("taskable_type") as string == "modules" && Angka(a.Ambil("taskable_id")) is int m)
@@ -151,7 +151,7 @@ namespace WidgetKuliah
             maju(0);
             // Kunci sesi lu nggak ikut ke sini: alamat unggahnya udah bawa izinnya sendiri.
             var r = await Sambungan.Kirim("PUT", ke, null, f, maju, "x-ms-blob-type", "BlockBlob", "Content-Type", jenis, "Content-Disposition", "inline");
-            if (r.Kode < 200 || r.Kode >= 300) throw new Batal($"File-nya gagal diunggah (kode {r.Kode}). Belum ada yang dikumpulin, coba lagi.");
+            if (r.Kode < 200 || r.Kode >= 300) throw new Batal($"File gagal diunggah (kode {r.Kode}). Belum ada yang dikumpulkan, coba lagi.");
             return dari;
         }
         internal static FileStream Buka(string f) => new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

@@ -17,20 +17,20 @@ https://github.com/user-attachments/assets/fd050b8e-3bea-4856-bd27-7ece6cc5071e
 
 - Lihat kelas tujuh hari ke depan: jam, ruang, dan kelas mana yang lagi jalan.
 - **Tandai hadir langsung dari widget.** Tombolnya muncul di kelas yang lagi jalan, pas tombol yang sama nyala di SIX.
-- **Kumpulin tugas langsung dari widget.** Taruh file-nya di tugasnya, isi teks jawaban, terus klik **Kumpulin**.
+- **Kumpulin tugas langsung dari widget.** Taruh file-nya di tugasnya, isi teks jawaban, terus klik **Kumpulkan**.
 - Lihat tugas yang belum dikumpulin. Arahin kursor ke tugasnya buat lihat deadline lengkap dan sisa waktunya.
 - Baca petunjuk tugas, terus buka Edunex dari situ.
 - Hapus tugas yang telat lebih dari seminggu dari widget. Di Edunex tugasnya tetap ada, dan bisa dibalikin kapan aja.
 
 ### Soal tandai hadir
 
-Widget nggak pernah mencet sendiri. Selama kelas jalan, dia ngecek tiap 2 menit apakah tombolnya udah nyala di SIX. Setelah lu klik **Tandai hadir** terus **Gue di kelas**, widget mencet tombol asli di halaman SIX, sekali. Tulisan "Udah kecatet di SIX" baru muncul kalau hitungan hadir lu di SIX beneran nambah. Kalau belum, widget bilang apa adanya dan lu bisa buka SIX dari situ.
+Widget nggak pernah mencet sendiri. Selama kelas jalan, dia ngecek tiap 2 menit apakah tombolnya udah nyala di SIX. Setelah lu klik **Tandai hadir** terus **Saya di kelas**, widget mencet tombol asli di halaman SIX, sekali. Tulisan "Sudah tercatat di SIX" baru muncul kalau hitungan hadir lu di SIX beneran nambah. Kalau belum, widget bilang apa adanya dan lu bisa buka SIX dari situ.
 
 Pencet cuma kalau lu beneran ada di kelasnya.
 
 ### Soal ngumpulin tugas
 
-Yang dikirim cuma file dan teks yang kelihatan di layar, setelah lu klik **Ya, kumpulin**. Habis itu widget baca ulang tugasnya di Edunex, dan baru bilang terkumpul kalau di sana emang udah terkumpul. Kalau putus di tengah jalan, dikasih tahu sampai mana: belum ada yang dikirim, baru jadi draf, atau perlu lu cek sendiri.
+Yang dikirim cuma file dan teks yang kelihatan di layar, setelah lu klik **Ya, kumpulkan**. Habis itu widget baca ulang tugasnya di Edunex, dan baru bilang terkumpul kalau di sana emang udah terkumpul. Kalau putus di tengah jalan, dikasih tahu sampai mana: belum ada yang dikirim, baru jadi draf, atau perlu lu cek sendiri.
 
 - Jenis file: PDF, Word, Excel, PowerPoint, ZIP, RAR, JPG, PNG. Paling besar 100 MB.
 - Satu file sekali kumpul. Kalau lebih, jadiin ZIP dulu.
@@ -74,7 +74,7 @@ Klik **Login ke akun ITB** buat jadwal, dan **Login ke Edunex** buat tugas. Logi
 
 Di Mac: buka **System Settings > General > Login Items & Extensions**, klik **+** di bagian *Open at Login*, terus pilih Widget Kuliah.
 
-Di Windows: klik kanan di widget, terus centang **Buka otomatis pas Windows nyala**.
+Di Windows: klik kanan di widget, terus centang **Buka otomatis saat Windows dinyalakan**.
 
 ## Cara pakai
 
@@ -98,12 +98,12 @@ Siapa pun yang bisa pakai akun Mac atau Windows lu juga bisa lihat isi widgetnya
 | Yang kejadian | Yang bisa dicoba |
 |---|---|
 | Diminta login lagi setelah ganti versi (Mac) | Normal. Mac nganggep versi baru sebagai aplikasi lain, jadi kunci sesi lama nggak bisa dibuka. |
-| "Sesi habis" | Klik **Login lagi**. |
-| "Edunex lagi mati" | Servernya nggak ngejawab. Widget nyoba lagi sendiri tiap 30 menit. |
-| "SIX minta lu ngisi Pengkinian Data Induk dulu" | Isi dulu di website SIX, terus klik kanan dan pilih **Perbarui jadwal sekarang**. |
+| "Sesi ITB kamu berakhir" atau "Sesi Edunex kamu berakhir" | Klik **Login lagi**. |
+| "Edunex sedang tidak aktif" | Servernya nggak ngejawab. Widget nyoba lagi sendiri tiap 30 menit. |
+| "SIX meminta kamu mengisi Pengkinian Data Induk" | Isi dulu di website SIX, terus klik kanan dan pilih **Perbarui jadwal sekarang**. |
 | "Halaman SIX berubah" atau "Data Edunex berubah" | Website-nya diubah dan widget belum ngikutin. Laporin lewat Issues. |
 | Tombol **Tandai hadir** nggak muncul | Berarti di SIX juga belum nyala, atau kelasnya nggak punya tombol. Tunggu paling lama 2 menit, terus cek di SIX. |
-| "Hitungan hadir lu di SIX belum nambah" | SIX belum nyatet kehadiran lu. Klik **Cek di SIX** dan pastiin sendiri. Widget ngecek lagi tiap 15 menit sampai harinya ganti. |
+| "Jumlah kehadiran kamu di SIX belum bertambah" | SIX belum nyatet kehadiran lu. Klik **Periksa di SIX** dan pastiin sendiri. Widget ngecek lagi tiap 15 menit sampai harinya ganti. |
 | Jadwal kosong padahal ada kelas | Cek dulu di SIX. Kalau di sana ada, laporin lewat Issues. |
 
 Pas ngelapor, tulis versi macOS atau Windows dan jenis laptop lu. **Jangan kirim NIM, password, atau screenshot yang ada data pribadinya.** Halaman Issues bisa dilihat semua orang.
@@ -114,7 +114,7 @@ Pas ngelapor, tulis versi macOS atau Windows dan jenis laptop lu. **Jangan kirim
 2. Klik kanan lagi, pilih **Keluar dari Widget Kuliah**.
 3. Di Mac: pindahin aplikasinya ke Trash. Kalau tadi didaftarin di Login Items, hapus juga dari situ.
 
-   Di Windows: sebelum langkah 2, hapus centang **Buka otomatis pas Windows nyala**. Setelah aplikasinya ketutup, hapus folder **Widget Kuliah**, terus hapus juga folder `%LOCALAPPDATA%\WidgetKuliah`.
+   Di Windows: sebelum langkah 2, hapus centang **Buka otomatis saat Windows dinyalakan**. Setelah aplikasinya ketutup, hapus folder **Widget Kuliah**, terus hapus juga folder `%LOCALAPPDATA%\WidgetKuliah`.
 
 ## Yang belum dites
 

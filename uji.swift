@@ -144,7 +144,7 @@ extension App {
         // tugas dibuka: panelnya melebar nutupin jadwal, Esc nutup lagi asal nggak ada isian
         let lebar = "const lb=()=>Math.round(q('#kt').getBoundingClientRect().width),tutup=()=>getComputedStyle(q('#ks')).visibility==='hidden',esc=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"
         _ = await js("if(q('[data-h=tutup]'))q('[data-h=tutup]').click();return 1")
-        cek("urutan kelompok", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')") == "Telat, masih diterima|Masih lama", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')"))
+        cek("urutan kelompok", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')") == "Terlambat, masih diterima|Masih lama", await js("return [...document.querySelectorAll('.gp')].map(x=>x.innerText).join('|')"))
         await klik("[data-t=\"0\"]")
         cek("melebar nutupin jadwal", await js("\(lebar);return await W8(()=>lb()===639&&tutup())") == "1", await js("\(lebar);return lb()+' '+tutup()"))
         cek("absen kebuka: ada di atas formulir, isian aman", await js("F.text='jangan ilang';draw();const h=D[0][3];D[0][3]=[['Kelas uji',0,24,'9024','Kuliah','uji']];S.hadir={...S.hadir,uji:['buka','']};absen();const b=q('#absen [data-p=tanya]');b?.click();const r=!!b&&!!q('#absen [data-p=ya]')&&q('#txt').value==='jangan ilang';q('#absen [data-p=batal]')?.click();D[0][3]=h;S.hadir={};drawDay();return r&&!q('#absen').innerText") == "1")
@@ -155,7 +155,7 @@ extension App {
         cek("teks nggak kepotong", k == "", k)
         await klik(".btn[data-h=semua]")
         cek("hapus semua kesimpen", await tunggu(4) { buang() == [3, 4] }, "\(buang())")
-        cek("tombol balikin", await js("return await W8(()=>/Balikin 2/.test(q('#task .ft').innerText))") == "1", await kanan())
+        cek("tombol balikin", await js("return await W8(()=>/Kembalikan 2/.test(q('#task .ft').innerText))") == "1", await kanan())
         await gambar("kehapus", out)
         return beres
     }
@@ -267,23 +267,23 @@ extension App {
             await buka(1); await taruh(berkas("Laporan.pdf")); await tulis("Terlampir"); _ = await edu("/_gagal/tandatangan"); await kirim(); f = await formulir(); var t = await terkumpul(1); cek("tautan file berubah tiap dibaca: tetap dikenali", t && f.contains("Terkumpul"), f); _ = await edu("/_gagal/")
             // ternyata udah terkumpul dari tempat lain, pakai file lain
             await siap(); await buka(2); await taruh(berkas("Versi baru.pdf")); await tulis("Terlampir"); _ = await edu("/_serah/2"); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk()
-            cek("udah terkumpul pakai file lain: dibilang file ini nggak dikirim", f.contains("nggak ikut dikirim") && l.isEmpty, f); await gambar("kumpul-keduluan", out); await pas("keduluan")
+            cek("udah terkumpul pakai file lain: dibilang file ini nggak dikirim", f.contains("tidak ikut dikirim") && l.isEmpty, f); await gambar("kumpul-keduluan", out); await pas("keduluan")
             // server mati persis setelah drafnya kesimpen, terus dicoba lagi
             await buka(5); await taruh(berkas("Telat.zip")); await tulis("Maaf telat"); _ = await edu("/_gagal/hilang2"); await kirim(); _ = await edu("/_gagal/"); _ = await edu("/_mode/biasa"); await siap()
             await kirim(); f = await formulir(); j = await jawab(5); cek("dicoba lagi setelah putus: file-nya nggak dobel", ya(j.first?["is_sent"]) == true && (j.first?["files"] as? [Any])?.count == 1, "\((j.first?["files"] as? [Any])?.count ?? -1) file, \(f)")
             // bentuk data yang nggak dikenal: jangan ditimpa
-            _ = await edu("/_aneh/6"); await buka(6); await taruh(berkas("Bab.pdf")); await tulis("Isi"); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk(); cek("daftar file di draf nggak kebaca: berhenti, nggak nimpa", !l.contains { ($0[1] as! String).contains("answers") } && f.contains("Belum ada yang dikumpulin"), jejak(l) + " " + f)
+            _ = await edu("/_aneh/6"); await buka(6); await taruh(berkas("Bab.pdf")); await tulis("Isi"); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk(); cek("daftar file di draf nggak kebaca: berhenti, nggak nimpa", !l.contains { ($0[1] as! String).contains("answers") } && f.contains("Belum ada yang dikumpulkan"), jejak(l) + " " + f)
             // draf bergambar
             _ = await edu("/_gambar/7"); await siap(); await buka(7); let kunci = await js("return $('txt').readOnly+' '+document.querySelector('.form').innerText.includes('web Edunex')"); cek("draf bergambar: teksnya nggak bisa keubah dari widget", kunci == "true true", kunci); await gambar("kumpul-bergambar", out)
             _ = await edu("/_gagal/sesudah"); await kirim(); f = await formulir(); j = await jawab(7); cek("draf bergambar dikumpulin utuh", ya(j[0]["is_sent"]) == true && (j[0]["answer"] as? String ?? "").contains("<img"), "\(j[0]["answer"] ?? "-")")
             _ = await js("A.back();return 1"); let d7 = await js("return T.find(t=>t[9]===7)?.[4]"); cek("udah terkumpul tapi daftarnya gagal diperbarui: tetap ditandain terkumpul", d7 == "ok", d7); _ = await edu("/_gagal/"); _ = await edu("/_mode/biasa"); await siap()
             // file-nya ilang pas dikumpulin
-            await buka(9); await taruh(berkas("Kuis.pdf")); await tulis("Terlampir"); _ = await edu("/_gagal/kosongin"); await kirim(); f = await formulir(); cek("terkumpul tapi file-nya nggak ada: dikasih tahu", f.contains("file-nya nggak kelihatan"), f); _ = await edu("/_gagal/")
+            await buka(9); await taruh(berkas("Kuis.pdf")); await tulis("Terlampir"); _ = await edu("/_gagal/kosongin"); await kirim(); f = await formulir(); cek("terkumpul tapi file-nya nggak ada: dikasih tahu", f.contains("file tidak terlihat"), f); _ = await edu("/_gagal/")
             // file
             await buka(4); _ = await js("const d=new DataTransfer();d.items.add(new File(['a'],'a.pdf'));d.items.add(new File(['b'],'b.pdf'));document.querySelector('.drop').dispatchEvent(new DragEvent('drop',{dataTransfer:d,bubbles:true,cancelable:true}));return 1"); f = await formulir(); cek("dua file sekaligus: dikasih tahu", f.contains("satu file"), f)
             let u = berkas("Diedit.pdf"); await taruh(u); await tulis("x"); try? FileManager.default.setAttributes([.modificationDate: Date() + 60], ofItemAtPath: u.path); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk(); cek("file-nya diedit setelah dipilih: diminta pilih lagi", f.contains("berubah") && l.isEmpty, jejak(l) + " " + f)
             // halaman keburu dimuat ulang pas tugas lain lagi dikirim
-            await taruh(berkas("Empat.pdf")); _ = await edu("/_gagal/kirim"); await kirim(); await taruh(berkas("Empat.pdf", 7000)); f = await formulir(); cek("naruh file bernama sama: yang lama dilepas, dan kelihatan", f.contains("Nggak ikut dikumpulin"), f); await gambar("kumpul-ganti", out)
+            await taruh(berkas("Empat.pdf")); _ = await edu("/_gagal/kirim"); await kirim(); await taruh(berkas("Empat.pdf", 7000)); f = await formulir(); cek("naruh file bernama sama: yang lama dilepas, dan kelihatan", f.contains("Tidak ikut dikumpulkan"), f); await gambar("kumpul-ganti", out)
             _ = await edu("/_gagal/lambat"); _ = await js("window.HK=[];const h=hasilKumpul;window.hasilKumpul=x=>{HK.push(x);h(x)};document.querySelector('[data-a=ask]').click();document.querySelector('[data-a=yes]').click();return 1"); _ = await tunggu(3) { self.edunex.ngirim }
             await kumpulin(["id": 6, "lepas": [Int](), "tanda": "", "teks": "x"]); let hk = await js("return HK.filter(x=>x.id===6).map(x=>x.hasil).join()"); cek("tugas lain pas masih ngirim: ditolak dengan kabar", hk == "gagal", hk); _ = await tunggu(20) { !self.edunex.ngirim }; await siap()
             t = await terkumpul(4); j = await jawab(4); cek("yang lagi dikirim tetap beres, isinya cuma file yang baru", t && (j[0]["files"] as? [Any])?.count == 1, "\((j[0]["files"] as? [Any])?.count ?? -1) file")
@@ -292,14 +292,14 @@ extension App {
         }
 
         // yang nggak boleh ada tombolnya
-        for (id, n, harap) in [(3, "kelompok", "tugas kelompok"), (8, "belum dibuka", "Belum bisa dikumpulin"), (11, "ditutup", "udah ditutup"), (10, "udah terkumpul", "udah terkumpul")] {
+        for (id, n, harap) in [(3, "kelompok", "tugas kelompok"), (8, "belum dibuka", "Belum dapat dikumpulkan"), (11, "ditutup", "sudah ditutup"), (10, "sudah terkumpul", "sudah terkumpul")] {
             await buka(id); let f = await formulir(); let t = await js("return document.querySelectorAll('[data-a=ask],.drop').length"); cek("tanpa formulir: " + n, f.contains(harap) && t == "0", f) }
 
         // jalan mulus
         await buka(1); await gambar("kumpul-kosong", out); await pas("kosong")
-        _ = await js("document.querySelector('[data-a=ask]').click();return 1"); let k1 = await formulir(); cek("tanpa file ditolak", k1.contains("Pilih file tugasnya dulu"))
+        _ = await js("document.querySelector('[data-a=ask]').click();return 1"); let k1 = await formulir(); cek("tanpa file ditolak", k1.contains("Pilih file tugas terlebih dahulu"))
         let lap = berkas("Laporan módul 2.pdf", 3_000_000); await taruh(lap)
-        _ = await js("document.querySelector('[data-a=ask]').click();return 1"); let k2 = await formulir(); cek("tanpa teks ditolak", k2.contains("Isi teks jawabannya dulu"))
+        _ = await js("document.querySelector('[data-a=ask]').click();return 1"); let k2 = await formulir(); cek("tanpa teks ditolak", k2.contains("Isi teks jawaban terlebih dahulu"))
         await tulis("Halo <b>Pak</b> & Bu\nbaris dua\n\nparagraf dua"); _ = await js("document.querySelector('[data-a=ask]').click();return 1"); await gambar("kumpul-tanya", out); await pas("tanya")
         var l = await masuk(); cek("sebelum dipastiin nggak ada yang dikirim", l.isEmpty, jejak(l))
         _ = await js("window.PS=[];const h=hasilKumpul;window.hasilKumpul=x=>{if('persen' in x)PS.push(x.persen);h(x)};document.querySelector('[data-a=yes]').click();return 1")
@@ -312,41 +312,41 @@ extension App {
             cek("isi kumpulinnya cuma satu tanda", l[3][5] as? String == "{\"data\":{\"attributes\":{\"is_sent\":1}}}")
         }
         var j = await jawab(1); cek("jawabannya satu, isinya benar", j.count == 1 && j[0]["answer"] as? String == "<p>Halo &lt;b&gt;Pak&lt;/b&gt; &amp; Bu<br>baris dua</p><p>paragraf dua</p>" && (j[0]["files"] as? [[String: Any]])?.first?["name"] as? String == "Laporan módul 2.pdf", "\(j.first?["answer"] ?? "-")")
-        var f = await formulir(); cek("di layar: terkumpul", f.contains("Terkumpul. Barusan dicek ulang"), f); await gambar("kumpul-beres", out)
+        var f = await formulir(); cek("di layar: terkumpul", f.contains("Terkumpul. Sudah diperiksa ulang"), f); await gambar("kumpul-beres", out)
         let ps = await js("return PS.join(' ')"); cek("kemajuannya kelihatan", ps.contains("100") && ps.hasSuffix("-1"), String(ps.suffix(40)))
 
         // gagal di tiap langkah, tugas yang sama
         await buka(2); await taruh(berkas("Tugas 3.pdf")); await tulis("Terlampir")
-        for (g, harap) in [("sas", "nggak ngerespons"), ("asing", "Kumpulin lewat webnya"), ("unggah", "gagal diunggah"), ("draf", "Edunex nolak")] {
+        for (g, harap) in [("sas", "tidak merespons"), ("asing", "Kumpulkan melalui webnya"), ("unggah", "gagal diunggah"), ("draf", "Edunex menolak")] {
             _ = await edu("/_gagal/" + g); await kirim(); f = await formulir(); l = await masuk(); let ada = await jawab(2)
-            cek("gagal " + g, f.contains(harap) && f.contains("Tugas 3.pdf") && f.lowercased().contains("belum ada yang dikumpulin") && ada.isEmpty && !l.contains { ($0[1] as! String).contains("jahat") }, f) ; if g == "unggah" { await gambar("kumpul-gagal", out); await pas("gagal") } }
+            cek("gagal " + g, f.contains(harap) && f.contains("Tugas 3.pdf") && f.lowercased().contains("belum ada yang dikumpulkan") && ada.isEmpty && !l.contains { ($0[1] as! String).contains("jahat") }, f) ; if g == "unggah" { await gambar("kumpul-gagal", out); await pas("gagal") } }
         _ = await edu("/_gagal/kirim"); await kirim(); f = await formulir(); var t = await terkumpul(2)
-        cek("gagal pas ngumpulin: dibilang masih draf", f.contains("udah kesimpen jadi draf") && f.contains("Dari draf lu di Edunex") && !t, f); await gambar("kumpul-draf", out); await pas("draf"); _ = await masuk()
+        cek("gagal pas ngumpulin: dibilang masih draf", f.contains("tersimpan sebagai draf") && f.contains("Dari draf kamu di Edunex") && !t, f); await gambar("kumpul-draf", out); await pas("draf"); _ = await masuk()
         _ = await edu("/_gagal/kirimputus"); await kirim(); l = await masuk(); t = await terkumpul(2); j = await jawab(2); f = await formulir()
         cek("jawaban server hilang, tapi pas dicek ulang masuk", t && f.contains("Terkumpul") && j.count == 1 && (j[0]["files"] as? [Any])?.count == 1, f); cek("file nggak dikirim dua kali", jejak(l) == "PATCH /course/task/answers/#, DELETE /blob-storage//task/2/export", jejak(l))
-        _ = await edu("/_gagal/drafputus"); await buka(5); await taruh(berkas("Telat.zip")); await tulis("Maaf telat"); _ = await js("document.querySelector('[data-a=ask]').click();return 1"); f = await formulir(); cek("telat: dikasih tahu", f.contains("kecatet telat"))
+        _ = await edu("/_gagal/drafputus"); await buka(5); await taruh(berkas("Telat.zip")); await tulis("Maaf telat"); _ = await js("document.querySelector('[data-a=ask]').click();return 1"); f = await formulir(); cek("telat: dikasih tahu", f.contains("tercatat terlambat"))
         _ = await js("document.querySelector('[data-a=no]').click();return 1"); await kirim(); j = await jawab(5); cek("jawaban draf hilang: nggak jadi dobel", j.count == 1 && ya(j[0]["is_sent"]) == true, "\(j.count)")
 
         // draf dari website
         _ = await edu("/_gagal/"); await buka(7); f = await formulir(); let isi = await js("return $('txt').value"); cek("draf dari website kebaca", f.contains("lama.pdf") && isi == "Draf lama", f); await gambar("kumpul-draf-web", out)
-        _ = await edu("/_ubah/7"); await kirim(); f = await formulir(); t = await terkumpul(7); cek("draf berubah di tempat lain: berhenti", f.contains("baru aja berubah") && !t, f)
+        _ = await edu("/_ubah/7"); await kirim(); f = await formulir(); t = await terkumpul(7); cek("draf berubah di tempat lain: berhenti", f.contains("baru saja berubah") && !t, f)
         let isi2 = await js("return $('txt').value"); cek("isian ngikut draf yang baru", isi2 == "Diubah di web"); _ = await masuk()
         await kirim(); l = await masuk(); j = await jawab(7); cek("draf utuh langsung dikumpulin", ya(j[0]["is_sent"]) == true && j[0]["answer"] as? String == "<p>Diubah di web</p>" && jejak(l).hasPrefix("PATCH /course/task/answers/77, DELETE"), jejak(l))
 
         // dikembaliin dosen; server bohong; server nolak
         await buka(6); await taruh(berkas("Revisi.docx")); await tulis("Udah direvisi")
         _ = await edu("/_gagal/bohong"); await kirim(); f = await formulir(); t = await terkumpul(6); cek("server bilang oke padahal nggak: nggak ngaku terkumpul", f.contains("belum terkumpul") && !t, f)
-        _ = await js("document.querySelector('[data-a=lepas]').click();return 1"); f = await formulir(); cek("file draf bisa dilepas", f.contains("Nggak ikut dikumpulin"))
+        _ = await js("document.querySelector('[data-a=lepas]').click();return 1"); f = await formulir(); cek("file draf bisa dilepas", f.contains("Tidak ikut dikumpulkan"))
         _ = await edu("/_gagal/tolak"); await taruh(berkas("Revisi 2.docx")); await kirim(); f = await formulir(); j = await jawab(6)
         cek("ditolak: draf isinya file baru aja", f.contains("kode 422") && (j[0]["files"] as? [[String: Any]])?.compactMap { $0["name"] as? String } == ["Revisi 2.docx"], f)
         _ = await edu("/_gagal/"); await kirim(); t = await terkumpul(6); cek("dicoba lagi: masuk", t)
 
         // tanpa file, dan file yang bermasalah
         await buka(9); await tulis("Jawaban di sini"); await kirim(); t = await terkumpul(9); cek("tugas tanpa wajib file", t)
-        await buka(4); await tulis("x"); await taruh(berkas("jahat.exe")); f = await formulir(); cek("jenis file ditolak", f.contains("nggak nerima jenis file")); await taruh(berkas("kosong.pdf", 0)); f = await formulir(); cek("file kosong ditolak", f.contains("kosong"))
-        let h = berkas("hilang.pdf"); await taruh(h); try? FileManager.default.removeItem(at: h); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk(); cek("file keburu dihapus", f.contains("nggak bisa dibaca") && l.isEmpty, f)
-        await taruh(berkas("ada.pdf")); _ = await edu("/_gagal/hilang"); await kirim(); f = await formulir(); cek("server mati pas dicek ulang: bilang nggak tahu", f.contains("Pastiin di Edunex dulu"), f); await gambar("kumpul-ragu", out); await pas("ragu")
-        _ = await edu("/_gagal/"); _ = await edu("/_mode/biasa"); edunex.berikutnya = .distantPast; await edunex.perbarui(); try? await Task.sleep(nanoseconds: 100_000_000); f = await formulir(); cek("server hidup lagi: ketahuan udah masuk", f.contains("udah terkumpul"), f)
+        await buka(4); await tulis("x"); await taruh(berkas("jahat.exe")); f = await formulir(); cek("jenis file ditolak", f.contains("tidak menerima jenis file")); await taruh(berkas("kosong.pdf", 0)); f = await formulir(); cek("file kosong ditolak", f.contains("kosong"))
+        let h = berkas("hilang.pdf"); await taruh(h); try? FileManager.default.removeItem(at: h); _ = await masuk(); await kirim(); f = await formulir(); l = await masuk(); cek("file keburu dihapus", f.contains("tidak dapat dibaca") && l.isEmpty, f)
+        await taruh(berkas("ada.pdf")); _ = await edu("/_gagal/hilang"); await kirim(); f = await formulir(); cek("server mati pas dicek ulang: bilang nggak tahu", f.contains("Pastikan di Edunex"), f); await gambar("kumpul-ragu", out); await pas("ragu")
+        _ = await edu("/_gagal/"); _ = await edu("/_mode/biasa"); edunex.berikutnya = .distantPast; await edunex.perbarui(); try? await Task.sleep(nanoseconds: 100_000_000); f = await formulir(); cek("server hidup lagi: ketahuan udah masuk", f.contains("sudah terkumpul"), f)
         cek("nggak bisa disusupi", await js("return String(window.bobol)+document.querySelectorAll('img').length") == "undefined0")
         cek("isi tanpa NIM dan kunci", !edunex.isi.contains("18299999") && !edunex.isi.contains("aaa.bbb"))
         await buka(12); _ = await js("return 1")
@@ -401,16 +401,16 @@ extension App {
         await tombol("buka"); cek("tombol nyala: muncul", await js(hd).contains("Tandai hadir"), keadaan())
         for t in ["light", "dark"] { _ = await js("document.documentElement.dataset.theme='\(t)';paint();return 1"); await gambar("hadir-buka-\(t)", out) }
         await baca(); await baca(); cek("nggak pernah mencet sendiri", await tekan() == "0")
-        await pencet("tanya"); cek("ditanya dulu", await js(hd).contains("beneran di kelasnya")); await gambar("hadir-tanya", out)
+        await pencet("tanya"); cek("ditanya dulu", await js(hd).contains("memang hadir di kelas")); await gambar("hadir-tanya", out)
         await pencet("batal"); cek("batal: nggak ada yang dikirim", s(await tekan() == "0", keadaan() == "buka"))
-        await pencet("tanya"); await pencet("ya"); cek("lagi nandain", await js(hd).contains("Lagi nandain"))
+        await pencet("tanya"); await pencet("ya"); cek("lagi nandain", await js(hd).contains("Menandai kehadiran"))
         await six.tandai(id); await six.tandai(id)   // dipencet lagi pas masih jalan
         _ = await tunggu(60) { !self.six.ngurusHadir }
-        cek("kecatet", s(keadaan() == "beres", (await js(hd)).contains("Udah kecatet di SIX")), await js(hd)); cek("kekirim sekali doang", await tekan() == "1", await tekan()); await gambar("hadir-beres", out)
+        cek("kecatet", s(keadaan() == "beres", (await js(hd)).contains("Sudah tercatat di SIX")), await js(hd)); cek("kekirim sekali doang", await tekan() == "1", await tekan()); await gambar("hadir-beres", out)
         cek("dibuka ulang tetap kecatet", Six().hadir[id]?.keadaan == "beres"); await six.tandai(id); cek("yang udah hadir nggak bisa dipencet lagi", await tekan() == "1")
         cek("jendelanya ditutup, kuncinya kebuang", six.jendela.web == nil)
         await tombol("telat"); await ya()
-        cek("hitungan belum nambah: nggak ngaku berhasil", s(keadaan() == "ragu", (await js(hd)).contains("belum nambah")), await js(hd)); await gambar("hadir-ragu", out)
+        cek("hitungan belum nambah: nggak ngaku berhasil", s(keadaan() == "ragu", (await js(hd)).contains("belum bertambah")), await js(hd)); await gambar("hadir-ragu", out)
         cek("yang ragu nggak dipencet ulang", await tekan() == "1"); _ = await server("/_hitung"); await baca(); cek("hitungannya nambah belakangan: jadi kecatet", keadaan() == "beres")
         } else {
         var pesan = ""; six.jendela.tanya = { t, _ in pesan = t; return false }

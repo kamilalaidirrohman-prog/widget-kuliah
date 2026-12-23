@@ -188,7 +188,7 @@ namespace WidgetKuliah
                 while (NgurusHadir) await Task.Delay(50);   // lagi ngecek: tunggu, jangan dibuang pencetannya
                 var awal = Akun; var k = LagiJalan.FirstOrDefault(x => x.id == id);
                 if (awal == null || k == null || !Hadir.TryGetValue(id, out var h) || h.keadaan != "buka") return;
-                if (Pesan == "jeda" && DateTime.UtcNow < Berikutnya) { h.catatan = "SIX lagi minta jeda. Belum ada yang dipencet, coba lagi nanti."; return; }
+                if (Pesan == "jeda" && DateTime.UtcNow < Berikutnya) { h.catatan = "SIX sedang meminta jeda. Kehadiran belum ditandai, coba lagi nanti."; return; }
                 NgurusHadir = true; h.keadaan = "kirim"; h.catatan = ""; SimpanHadir();
                 try
                 {
@@ -199,14 +199,14 @@ namespace WidgetKuliah
                     if (h.dipencet) h.dasar = d.hitung != null && d.hitung.TryGetValue(k.kode, out var n) ? n : (int?)null;
                     if (Akun?.cookie != awal.cookie) return;
                     await Lihat(k);
-                    if (h.keadaan == "buka") h.catatan = "Belum berhasil. Pencet langsung di jendela SIX.";
+                    if (h.keadaan == "buka") h.catatan = "Belum berhasil. Tekan tombolnya langsung di jendela SIX.";
                 }
                 catch (Exception e) when (e is Galat || e is InvalidOperationException || e is COMException)
                 {
                     if (h.keadaan == "kirim")
                     {
                         h.keadaan = h.dipencet ? "ragu" : "buka";
-                        if (!h.dipencet) h.catatan = "Nggak bisa nyambung ke SIX. Belum ada yang dipencet.";
+                        if (!h.dipencet) h.catatan = "Tidak dapat terhubung ke SIX. Kehadiran belum ditandai.";
                     }
                     Batal(e, awal);
                 }

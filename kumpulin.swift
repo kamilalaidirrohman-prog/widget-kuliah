@@ -19,7 +19,7 @@ extension Edunex {
 
     /// (hasil, pesan). hasil: beres, gagal, draf, ragu, cek. Dipanggil lagi setelah gagal aman: selalu mulai dari baca keadaan di Edunex.
     func kumpulin(_ k: Kiriman, _ maju: @escaping @MainActor (Int) -> Void) async -> (String, String) {
-        guard !ngirim, let token = akun?.cookie, let t = daftar.tugas.first(where: { $0.id == k.id }) else { return ("gagal", "Belum ada yang dikirim. Login ke Edunex dulu, terus coba lagi.") }
+        guard !ngirim, let token = akun?.cookie, let t = daftar.tugas.first(where: { $0.id == k.id }) else { return ("gagal", "Belum ada yang dikirim. Login ke Edunex, lalu coba lagi.") }
         lagi = (k.id, token); defer { lagi = nil }
         let bangun = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Ngumpulin tugas"); defer { ProcessInfo.processInfo.endActivity(bangun) }   // Mac jangan tidur di tengah unggah
         while sibuk { try? await Task.sleep(nanoseconds: 100_000_000) }
@@ -29,12 +29,12 @@ extension Edunex {
         catch {
             let sebab: String
             switch error as? Galat {
-            case .habis: sebab = "Sesi Edunex lu habis, login lagi dulu."
-            case .jeda: sebab = "Edunex minta jeda dulu. Coba lagi nanti."
-            case .berubah(let x): NSLog("Widget Kuliah: Edunex berubah, %@", x); sebab = "Edunex berubah, jadi widget nggak bisa lanjut. Kumpulin lewat webnya."
-            default: sebab = "Edunex nggak ngerespons. Coba lagi."
+            case .habis: sebab = "Sesi Edunex kamu berakhir. Silakan login lagi."
+            case .jeda: sebab = "Edunex meminta jeda. Coba lagi nanti."
+            case .berubah(let x): NSLog("Widget Kuliah: Edunex berubah, %@", x); sebab = "Edunex berubah sehingga widget tidak dapat melanjutkan. Kumpulkan melalui webnya."
+            default: sebab = "Edunex tidak merespons. Coba lagi."
             }
-            return (draf ? "draf" : "gagal", (draf ? "File lu udah kesimpen jadi draf di Edunex, tapi belum dikumpulin. " : "Belum ada yang dikumpulin. ") + sebab)
+            return (draf ? "draf" : "gagal", (draf ? "File tersimpan sebagai draf di Edunex, tetapi belum dikumpulkan. " : "Belum ada yang dikumpulkan. ") + sebab)
         }
     }
 
@@ -46,18 +46,18 @@ extension Edunex {
             let nama = try Edunex.berkas(j).compactMap { ($0["name"] as? String)?.precomposedStringWithCanonicalMapping }
             let sama = k.berkas.map { nama.contains($0.lastPathComponent.precomposedStringWithCanonicalMapping) } ?? (k.teks == nil || k.teks.map(Edunex.html) == j["answer"] as? String)
             if sama { return }
-            throw Batal(hasil: "cek", pesan: "Tugas ini ternyata udah terkumpul sebelumnya, jadi isian yang barusan nggak ikut dikirim. Cek yang terkumpul di Edunex.")
+            throw Batal(hasil: "cek", pesan: "Tugas ini ternyata sudah terkumpul sebelumnya, jadi isian terbaru tidak ikut dikirim. Periksa yang terkumpul di Edunex.")
         }
         let buka = a["open_status"] as? String
-        if [a["type"], a["tasks_type"]].contains(where: { !(($0 as? String) ?? "").isEmpty && ($0 as? String)?.uppercased() != "PERSONAL" }) { throw Batal(pesan: "Ini tugas kelompok. Kumpulinnya lewat web Edunex.") }
-        if buka == "overdue" { throw Batal(pesan: "Tugasnya udah ditutup, jadi nggak ada yang dikirim.") }
-        if ["close", "closed"].contains(buka) { throw Batal(pesan: "Tugasnya belum dibuka dosennya, jadi nggak ada yang dikirim.") }
-        guard Edunex.tanda(j) == k.tanda else { throw Batal(pesan: "Draf tugas ini baru aja berubah di Edunex. Cek lagi isinya, terus kumpulin ulang.") }
+        if [a["type"], a["tasks_type"]].contains(where: { !(($0 as? String) ?? "").isEmpty && ($0 as? String)?.uppercased() != "PERSONAL" }) { throw Batal(pesan: "Ini tugas kelompok. Kumpulkan melalui web Edunex.") }
+        if buka == "overdue" { throw Batal(pesan: "Tugas ini sudah ditutup, jadi tidak ada yang dikirim.") }
+        if ["close", "closed"].contains(buka) { throw Batal(pesan: "Tugas ini belum dibuka oleh dosen, jadi tidak ada yang dikirim.") }
+        guard Edunex.tanda(j) == k.tanda else { throw Batal(pesan: "Draf tugas ini baru saja berubah di Edunex. Periksa kembali isinya, lalu kumpulkan ulang.") }
         let lama = try Edunex.berkas(j)
         var bawa = lama.enumerated().filter { !k.lepas.contains($0.offset) }.map(\.element)
         let teks = k.teks.map(Edunex.html) ?? j?["answer"] as? String ?? ""
-        guard !teks.isEmpty else { throw Batal(pesan: "Isi teks jawabannya dulu. Edunex mewajibkan ini.") }
-        guard k.berkas != nil || !bawa.isEmpty || ya(a["file_required"]) == false else { throw Batal(pesan: "Pilih file tugasnya dulu.") }
+        guard !teks.isEmpty else { throw Batal(pesan: "Isi teks jawaban terlebih dahulu. Edunex mewajibkannya.") }
+        guard k.berkas != nil || !bawa.isEmpty || ya(a["file_required"]) == false else { throw Batal(pesan: "Pilih file tugas terlebih dahulu.") }
 
         // 2. file
         if let f = k.berkas { bawa.append(["file": try await unggah(f, a, t, maju), "name": f.lastPathComponent.precomposedStringWithCanonicalMapping]) }
@@ -66,12 +66,12 @@ extension Edunex {
         if j == nil || k.teks != nil || k.berkas != nil || !k.lepas.isEmpty {
             let isi: [String: Any] = ["data": ["attributes": ["task_id": t.id, "files": bawa, "answer": teks, "is_sent": 0] as [String: Any]]]
             let (_, lagi) = try await mentah(t)   // unggahnya bisa lama: pastiin nggak ada yang berubah selama itu
-            guard Edunex.tanda(lagi) == k.tanda, ya(lagi?["is_sent"]) != true else { throw Batal(pesan: "Tugas ini baru aja berubah di Edunex. Cek lagi, terus kumpulin ulang.") }
+            guard Edunex.tanda(lagi) == k.tanda, ya(lagi?["is_sent"]) != true else { throw Batal(pesan: "Tugas ini baru saja berubah di Edunex. Periksa kembali, lalu kumpulkan ulang.") }
             let kode = try await tulis(j == nil ? "POST" : "PATCH", "/course/task/answers" + (j == nil ? "" : "/\(angka(j!["id"]) ?? 0)"), isi)
-            if (400..<500).contains(kode) { throw Batal(pesan: "Edunex nolak jawabannya (kode \(kode)). Belum ada yang dikumpulin.") }
+            if (400..<500).contains(kode) { throw Batal(pesan: "Edunex menolak jawaban ini (kode \(kode)). Belum ada yang dikumpulkan.") }
             if (200..<300).contains(kode) { draf = true }
             (a, j) = try await mentah(t)
-            guard j != nil, try Edunex.alamat(Edunex.berkas(j)) == Edunex.alamat(bawa) else { throw Batal(pesan: "Drafnya nggak kesimpen di Edunex. Belum ada yang dikumpulin, coba lagi.") }
+            guard j != nil, try Edunex.alamat(Edunex.berkas(j)) == Edunex.alamat(bawa) else { throw Batal(pesan: "Draf tidak tersimpan di Edunex. Belum ada yang dikumpulkan, coba lagi.") }
         }
         draf = true
 
@@ -80,10 +80,10 @@ extension Edunex {
         maju(-1)
         let kode = try await tulis("PATCH", "/course/task/answers/\(id)", ["data": ["attributes": ["is_sent": 1]]])
         let ulang: [String: Any]?
-        do { ulang = try await mentah(t).1 } catch { throw Batal(hasil: "ragu", pesan: "Udah dikirim, tapi Edunex nggak ngerespons pas dicek ulang. Pastiin di Edunex dulu sebelum ngumpulin lagi.") }
-        guard ya(ulang?["is_sent"]) == true else { throw Batal(hasil: "draf", pesan: "File lu udah kesimpen jadi draf di Edunex, tapi belum terkumpul\(kode < 400 ? "" : " (kode \(kode))"). Coba lagi, atau kumpulin lewat webnya.") }
+        do { ulang = try await mentah(t).1 } catch { throw Batal(hasil: "ragu", pesan: "Sudah dikirim, tetapi Edunex tidak merespons saat diperiksa ulang. Pastikan di Edunex sebelum mengumpulkan lagi.") }
+        guard ya(ulang?["is_sent"]) == true else { throw Batal(hasil: "draf", pesan: "File tersimpan sebagai draf di Edunex, tetapi belum terkumpul\(kode < 400 ? "" : " (kode \(kode))"). Coba lagi atau kumpulkan melalui webnya.") }
         if let ulang { beres(t.id, ulang) }
-        guard try Edunex.alamat(Edunex.berkas(ulang)) == Edunex.alamat(bawa) else { throw Batal(hasil: "cek", pesan: "Tugasnya udah terkumpul, tapi file-nya nggak kelihatan di Edunex. Cek langsung di Edunex sekarang.") }
+        guard try Edunex.alamat(Edunex.berkas(ulang)) == Edunex.alamat(bawa) else { throw Batal(hasil: "cek", pesan: "Tugas sudah terkumpul, tetapi file tidak terlihat di Edunex. Periksa langsung di Edunex sekarang.") }
         _ = try? await tulis("DELETE", "/blob-storage//task/\(t.id)/export", nil)   // website Edunex juga gini: zip "download semua jawaban" punya dosen dibikin ulang
     }
 
@@ -107,14 +107,14 @@ extension Edunex {
     /// Satu tugas apa adanya dari Edunex, plus jawabannya: yang udah terkumpul, atau draf terakhir.
     private func mentah(_ t: Tugas) async throws -> ([String: Any], [String: Any]?) {
         guard let o = try await ambil("/course/tasks", ["filter[course_id][is]": "\(t.kursus)", "page[limit]": "0"]) as? [String: Any], let d = o["data"] as? [[String: Any]] else { throw Galat.berubah("tugas \(t.kursus)") }
-        guard let a = d.first(where: { angka($0["id"]) == t.id })?["attributes"] as? [String: Any], let j = a["answers"] as? [[String: Any]] else { throw Batal(pesan: "Tugasnya udah nggak ada di Edunex, jadi nggak ada yang dikirim.") }
+        guard let a = d.first(where: { angka($0["id"]) == t.id })?["attributes"] as? [String: Any], let j = a["answers"] as? [[String: Any]] else { throw Batal(pesan: "Tugas ini sudah tidak ada di Edunex, jadi tidak ada yang dikirim.") }
         return (a, Edunex.jawaban(j))
     }
 
     private func unggah(_ f: URL, _ a: [String: Any], _ t: Tugas, _ maju: @escaping @MainActor (Int) -> Void) async throws -> String {
-        guard let jenis = Edunex.jenis[f.pathExtension.lowercased()] else { throw Batal(pesan: "Edunex nggak nerima jenis file ini.") }
-        guard let v = try? f.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]), v.isRegularFile == true, let ukuran = v.fileSize, ukuran > 0, FileManager.default.isReadableFile(atPath: f.path) else { throw Batal(pesan: "File-nya nggak bisa dibaca. Mungkin udah dipindah atau dihapus. Pilih lagi.") }
-        guard ukuran <= 100_000_000 else { throw Batal(pesan: "File-nya lebih dari 100 MB.") }
+        guard let jenis = Edunex.jenis[f.pathExtension.lowercased()] else { throw Batal(pesan: "Edunex tidak menerima jenis file ini.") }
+        guard let v = try? f.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]), v.isRegularFile == true, let ukuran = v.fileSize, ukuran > 0, FileManager.default.isReadableFile(atPath: f.path) else { throw Batal(pesan: "File tidak dapat dibaca. Mungkin sudah dipindahkan atau dihapus. Pilih lagi.") }
+        guard ukuran <= 100_000_000 else { throw Batal(pesan: "Ukuran file lebih dari 100 MB.") }
         guard let aku = angka((try await ambil("/login/me") as? [String: Any])?["id"]) else { throw Galat.berubah("/login/me") }
         var tempat = ["\(Calendar(identifier: .gregorian).component(.year, from: Date()))", "\(t.kursus)-\(a["course_name"] as? String ?? t.matkul)"]
         if a["taskable_type"] as? String == "modules", let m = angka(a["taskable_id"]) {
@@ -133,7 +133,7 @@ extension Edunex {
         maju(0)
         // Kunci sesi lu nggak ikut ke sini: alamat unggahnya udah bawa izinnya sendiri.
         let (_, r) = try await sambungan.kirim("PUT", ke, ["x-ms-blob-type": "BlockBlob", "Content-Type": jenis, "Content-Disposition": "inline"], nil, berkas: f, maju)
-        guard (200..<300).contains(r.statusCode) else { throw Batal(pesan: "File-nya gagal diunggah (kode \(r.statusCode)). Belum ada yang dikumpulin, coba lagi.") }
+        guard (200..<300).contains(r.statusCode) else { throw Batal(pesan: "File gagal diunggah (kode \(r.statusCode)). Belum ada yang dikumpulkan, coba lagi.") }
         return dari
     }
 

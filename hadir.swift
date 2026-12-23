@@ -20,7 +20,7 @@ struct Hadir: Codable {
     /// SIX nanya atau ngabarin sesuatu: lu yang jawab.
     var tanya: (String, Bool) -> Bool = { teks, pilih in
         let a = NSAlert(); a.messageText = "Pesan dari SIX"; a.informativeText = teks
-        a.addButton(withTitle: pilih ? "Lanjut" : "Tutup"); if pilih { a.addButton(withTitle: "Batal") }
+        a.addButton(withTitle: pilih ? "Lanjutkan" : "Tutup"); if pilih { a.addButton(withTitle: "Batal") }
         NSApp.activate(ignoringOtherApps: true)
         return a.runModal() == .alertFirstButtonReturn
     }
@@ -141,7 +141,7 @@ extension Six {
         defer { nandain = nil; kabar() }
         while ngurusHadir { try? await Task.sleep(nanoseconds: 50_000_000) }   // lagi ngecek: tunggu, jangan dibuang pencetannya
         guard let awal = akun, let h = hadir[id], h.keadaan == "buka", let k = lagiJalan.first(where: { $0.id == id }) else { return }
-        if pesan == "jeda", Date() < berikutnya { return ubah(id) { $0.catatan = "SIX lagi minta jeda. Belum ada yang dipencet, coba lagi nanti." } }
+        if pesan == "jeda", Date() < berikutnya { return ubah(id) { $0.catatan = "SIX sedang meminta jeda. Kehadiran belum ditandai, coba lagi nanti." } }
         ngurusHadir = true; ubah(id) { $0.keadaan = "kirim"; $0.catatan = "" }
         defer { ngurusHadir = false }
         do {
@@ -151,12 +151,12 @@ extension Six {
             ubah(id) { $0.dipencet = kena; $0.dicek = Date(); if kena { $0.dasar = n } }
             guard akun?.cookie == awal.cookie else { return }
             try await lihat(k)
-            ubah(id) { if $0.keadaan == "buka" { $0.catatan = "Belum berhasil. Pencet langsung di jendela SIX." } }
+            ubah(id) { if $0.keadaan == "buka" { $0.catatan = "Belum berhasil. Tekan tombolnya langsung di jendela SIX." } }
         } catch {
             ubah(id) {
                 guard $0.keadaan == "kirim" else { return }
                 $0.keadaan = $0.dipencet ? "ragu" : "buka"
-                if !$0.dipencet { $0.catatan = "Nggak bisa nyambung ke SIX. Belum ada yang dipencet." }
+                if !$0.dipencet { $0.catatan = "Tidak dapat terhubung ke SIX. Kehadiran belum ditandai." }
             }
             batal(error, awal)
         }

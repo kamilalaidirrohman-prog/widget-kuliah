@@ -39,7 +39,7 @@ final class Web: WKWebView {
             menu.items.last!.tag = kecil ? 1 : 0; menu.items.last!.state = a.kecil == kecil ? .on : .off
         }
         menu.addItem(.separator())
-        baris("Sejajarin sama widget Mac", #selector(App.pojok))
+        baris("Sejajarkan dengan widget Mac", #selector(App.pojok))
         menu.addItem(.separator())
         if a.six.akun != nil {
             baris("Perbarui jadwal sekarang", #selector(App.perbarui))
@@ -52,7 +52,7 @@ final class Web: WKWebView {
             baris("Perbarui tugas sekarang", #selector(App.perbaruiTugas))
             baris("Keluar dari Edunex", #selector(App.keluarEdunex))
         } else if ["mati", "offline"].contains(a.edunex.pesan) {
-            baris("Cek Edunex sekarang", #selector(App.perbaruiTugas))
+            baris("Periksa Edunex sekarang", #selector(App.perbaruiTugas))
         } else {
             baris("Login ke Edunex", #selector(App.masukEdunex))
         }
@@ -163,16 +163,16 @@ final class Web: WKWebView {
     func kirimJadwal() { web.evaluateJavaScript("window.terima&&terima(\(six.isi))") }
     func kirimTugas() { web.evaluateJavaScript("window.terimaTugas&&terimaTugas(\(edunex.isi))") }
 
-    /// Dari tombol "Ya, kumpulin" di halaman.
+    /// Dari tombol "Ya, kumpulkan" di halaman.
     func kumpulin(_ i: [String: Any]) async {
         guard let id = i["id"] as? Int, let lepas = i["lepas"] as? [Int], let tanda = i["tanda"] as? String, edunex.lagi?.id != id else { return }
         func lapor(_ x: [String: Any]) { web.evaluateJavaScript("window.hasilKumpul&&hasilKumpul(\(String(decoding: (try? JSONSerialization.data(withJSONObject: x.merging(["id": id]) { a, _ in a })) ?? Data("{}".utf8), as: UTF8.self)))") }
-        guard !edunex.ngirim else { return lapor(["hasil": "gagal", "pesan": "Tugas lain lagi dikumpulin. Tunggu sampai beres, terus coba lagi."]) }
+        guard !edunex.ngirim else { return lapor(["hasil": "gagal", "pesan": "Tugas lain sedang dikumpulkan. Tunggu hingga selesai, lalu coba lagi."]) }
         var berkas: URL?
         if let n = i["nama"] as? String {   // file yang sama persis kayak yang kelihatan di layar
             berkas = web.berkas[Web.kunci(n)]
             guard let u = berkas, let v = try? URL(fileURLWithPath: u.path).resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]), let ukuran = i["ukuran"] as? Int, v.fileSize == ukuran,
-                  let m = v.contentModificationDate, let diubah = i["diubah"] as? Double, abs(m.timeIntervalSince1970 * 1000 - diubah) < 2000 else { return lapor(["hasil": "gagal", "pesan": "File-nya berubah atau nggak bisa dibaca. Klik kotaknya, terus pilih lagi."]) }
+                  let m = v.contentModificationDate, let diubah = i["diubah"] as? Double, abs(m.timeIntervalSince1970 * 1000 - diubah) < 2000 else { return lapor(["hasil": "gagal", "pesan": "File berubah atau tidak dapat dibaca. Klik kotaknya, lalu pilih lagi."]) }
         }
         let (hasil, pesan) = await edunex.kumpulin(Kiriman(id: id, teks: i["teks"] as? String, berkas: berkas, lepas: lepas, tanda: tanda)) { lapor(["persen": $0]) }
         lapor(["hasil": hasil, "pesan": pesan])

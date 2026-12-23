@@ -123,7 +123,7 @@ label{display:block;font-weight:500}textarea{display:block;width:100%;height:64p
 </style></head><body>
 <main>
  <section class="w" aria-label="Widget kuliah">
-  <div class="scene" id="scene"><svg id="art" aria-hidden="true"></svg><div class="hero"><h2 id="dt"></h2><p class="big"><b id="bg"></b><span id="pl"></span></p><p id="sum"></p></div><input class="scrub" id="sc" type="range" min="360" max="1140" step="5" aria-label="Lihat jam lain"><button class="peek" id="pk" hidden>Balik ke sekarang</button></div>
+  <div class="scene" id="scene"><svg id="art" aria-hidden="true"></svg><div class="hero"><h2 id="dt"></h2><p class="big"><b id="bg"></b><span id="pl"></span></p><p id="sum"></p></div><input class="scrub" id="sc" type="range" min="360" max="1140" step="5" aria-label="Lihat jam lain"><button class="peek" id="pk" hidden>Kembali ke sekarang</button></div>
   <div class="card" id="ks"><div class="days" id="days"></div><div id="cls" style="display:contents"></div></div>
   <div class="card" id="kt"><div id="isi"><div class="th" id="th"><div><h2>Tugas</h2><p class="s" id="tsum"></p></div><div class="pile" aria-hidden="true"><i class="sheet" style="--x:-9px;--r:-11deg"></i><i class="sheet" style="--x:8px;--r:9deg"></i><i class="sheet" style="--x:-3px;--r:-4deg"></i><i class="sheet" style="--x:2px;--r:3deg"></i></div></div><div id="absen"></div><div id="task" style="display:contents"></div></div></div>
  </section>
@@ -140,9 +140,9 @@ const kunci=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+St
 let S={masuk:false,sibuk:false,pesan:'',waktu:0,kelas:[],gagal:[],bulan:[]},D=[];
 // tiap hari: [singkatan, tanggal, nama panjang, kelas [nama, mulai, selesai, ruang, jenis, id pertemuan], jumlah nggak kebaca, bulannya kebaca, kunci]
 function susun(){D=[...Array(7)].map((_,i)=>{const d=tgl(i),h=hari(d),k=kunci(d);return[h.slice(0,3),d.getDate(),h,
- S.kelas.filter(c=>c.tgl===k).sort((a,b)=>a.mulai-b.mulai).map(c=>[c.nama,c.mulai/60,c.selesai/60,c.ruang||'Cek SIX',c.jenis,i?'':c.id]),S.gagal.filter(x=>x===k).length,S.bulan.includes(k.slice(0,7).replace('-','')),k]})}
+ S.kelas.filter(c=>c.tgl===k).sort((a,b)=>a.mulai-b.mulai).map(c=>[c.nama,c.mulai/60,c.selesai/60,c.ruang||'Periksa SIX',c.jenis,i?'':c.id]),S.gagal.filter(x=>x===k).length,S.bulan.includes(k.slice(0,7).replace('-','')),k]})}
 susun();
-// T: [matkul, nama, hari, jam, kelas tampilan, kelompok, nama file, uraian, keterangan waktu, id, deadline lengkap, hitung mundur, telat lama, data aslinya]
+// T: [matkul, nama, hari, jam, kelas tampilan, kelompok, nama file, uraian, keterangan waktu, id, tenggat lengkap, hitung mundur, telat lama, data aslinya]
 const T=[];
 let U={masuk:false,sibuk:true,pesan:'',waktu:0,dicek:0,gagal:[],tugas:[]};
 const jam=h=>{const m=Math.round(h*60);return String(m/60|0).padStart(2,'0')+'.'+String(m%60).padStart(2,'0')},jamD=d=>d.getHours()+d.getMinutes()/60,jamT=d=>jam(jamD(d));
@@ -152,23 +152,23 @@ const kapan=ms=>{if(!ms)return'';const d=new Date(ms);return(d.toDateString()===
 const teks=h=>(new DOMParser().parseFromString(h.replace(/<(br|\/p|\/li|\/div)\b[^>]*>/gi,'$&\n'),'text/html').body.textContent||'').replace(/[ \t\u00a0]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
 let BUANG=new Set(),umpet=0,buka=false;   // BUANG: id tugas lama yang dihapus dari widget (disimpen aplikasinya), umpet: berapa yang lagi nggak ditampilin
 const pjg=d=>hari(d)+' '+jamT(d),wkt=d=>tglT(d)+' '+jamT(d);
-const sisa=ms=>{const m=Math.abs(ms)/6e4,x=m<60?Math.max(1,Math.round(m))+' menit':m<2880?Math.round(m/60)+' jam':Math.floor(m/1440)+' hari';return ms<0?'Telat '+x:x+' lagi'};
+const sisa=ms=>{const m=Math.abs(ms)/6e4,x=m<60?Math.max(1,Math.round(m))+' menit':m<2880?Math.round(m/60)+' jam':Math.floor(m/1440)+' hari';return ms<0?'Terlambat '+x:x+' lagi'};
 function susunTugas(){umpet=0;const n=Date.now(),mg=7*864e5,hr=d=>Math.round((new Date(d).setHours(12,0,0,0)-new Date().setHours(12,0,0,0))/864e5);
  const x=U.tugas.map(t=>{const d=t.tenggat?new Date(t.tenggat):null,lewat=d&&t.tenggat<n,tutup=t.tutup||(lewat&&!t.telat),h=d?hr(d):0;
   // yang udah beres atau ketutup cuma tampil seminggu
-  if(t.terkumpul){const k=t.dikumpul&&new Date(t.dikumpul);return(Math.max(t.dikumpul||0,t.tenggat||0)<n-mg)?0:[2,-(t.dikumpul||0),[t.matkul,t.nama,'Terkumpul',k?tglT(k):'','ok',t.kelompok,(t.berkas||[]).join(', '),t.uraian,k?'terkumpul '+wkt(k):'terkumpul',t.id,k?'Dikumpulin '+pjg(k):'Udah terkumpul','Terkumpul',0,t]]}
-  if(tutup)return lewat&&t.tenggat<n-mg?0:[1,-(t.tenggat||0),[t.matkul,t.nama,'Ditutup',d?tglT(d):'','tutup',t.kelompok,0,t.uraian,d?'ditutup '+wkt(d):'udah ditutup',t.id,d?'Ditutup '+pjg(d):'Udah ditutup','Ditutup',0,t]];
-  const lama=t.mulai&&t.mulai>n,a=lewat?['Telat','masih diterima']:d?[h===0?'Hari ini':h===1?'Besok':h<7?HR[d.getDay()].slice(0,3)+' '+d.getDate():bln(d),jamT(d)]:['Bebas','tanpa deadline'];
-  if(t.balik)a[1]='dikembaliin, '+a[1];else if(lama)a[1]='dibuka '+tglT(new Date(t.mulai));
+  if(t.terkumpul){const k=t.dikumpul&&new Date(t.dikumpul);return(Math.max(t.dikumpul||0,t.tenggat||0)<n-mg)?0:[2,-(t.dikumpul||0),[t.matkul,t.nama,'Terkumpul',k?tglT(k):'','ok',t.kelompok,(t.berkas||[]).join(', '),t.uraian,k?'terkumpul '+wkt(k):'terkumpul',t.id,k?'Dikumpulkan '+pjg(k):'Sudah terkumpul','Terkumpul',0,t]]}
+  if(tutup)return lewat&&t.tenggat<n-mg?0:[1,-(t.tenggat||0),[t.matkul,t.nama,'Ditutup',d?tglT(d):'','tutup',t.kelompok,0,t.uraian,d?'ditutup '+wkt(d):'sudah ditutup',t.id,d?'Ditutup '+pjg(d):'Sudah ditutup','Ditutup',0,t]];
+  const lama=t.mulai&&t.mulai>n,a=lewat?['Terlambat','masih diterima']:d?[h===0?'Hari ini':h===1?'Besok':h<7?HR[d.getDay()].slice(0,3)+' '+d.getDate():bln(d),jamT(d)]:['Bebas','tanpa tenggat'];
+  if(t.balik)a[1]='dikembalikan, '+a[1];else if(lama)a[1]='dibuka '+tglT(new Date(t.mulai));
   const tua=lewat&&!t.balik&&t.tenggat<n-mg;if(tua&&BUANG.has(t.id)){umpet++;return 0}
-  return[tua?3:0,tua?-t.tenggat:t.tenggat||Infinity,[t.matkul,t.nama,...a,lewat||(d&&h<=0)?'hot':'',t.kelompok,0,t.uraian,d?`deadline ${wkt(d)}${lewat?', telat tapi masih diterima':''}${t.balik?'. Dikembaliin dosen, perlu dikumpulin lagi.':''}`:'tanpa deadline',t.id,d?'Deadline '+pjg(d):'Nggak ada deadline',d?sisa(t.tenggat-n):'Bebas',tua,t]]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||(a[1]===b[1]?0:a[1]<b[1]?-1:1)).map(a=>a[2]);
+  return[tua?3:0,tua?-t.tenggat:t.tenggat||Infinity,[t.matkul,t.nama,...a,lewat||(d&&h<=0)?'hot':'',t.kelompok,0,t.uraian,d?`tenggat ${wkt(d)}${lewat?', terlambat tetapi masih diterima':''}${t.balik?'. Dikembalikan dosen, perlu dikumpulkan lagi.':''}`:'tanpa tenggat',t.id,d?'Tenggat '+pjg(d):'Tanpa tenggat',d?sisa(t.tenggat-n):'Bebas',tua,t]]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||(a[1]===b[1]?0:a[1]<b[1]?-1:1)).map(a=>a[2]);
  const id=open>=0&&T[open]?.[9];T.splice(0,T.length,...x);if(open>=0)open=T.findIndex(t=>t[9]===id)}
 // kelompok waktunya, urutannya sama kayak urutan T
-const kel=t=>{const d=t[13].tenggat;return t[4]==='ok'?'Udah terkumpul':t[4]==='tutup'?'Ditutup':t[2]==='Telat'?'Telat, masih diterima':!d?'Tanpa deadline':t[2]==='Hari ini'||t[2]==='Besok'?'Sampai besok':'Masih lama'};
+const kel=t=>{const d=t[13].tenggat;return t[4]==='ok'?'Sudah terkumpul':t[4]==='tutup'?'Ditutup':t[2]==='Terlambat'?'Terlambat, masih diterima':!d?'Tanpa tenggat':t[2]==='Hari ini'||t[2]==='Besok'?'Sampai besok':'Masih lama'};
 const PANAH='<svg class="pa" width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg>';
 // satu tugas. Tanggalnya di kiri: hari kalau masih seminggu ini, bulan kalau lebih jauh
 function baris(t,i){const r=t[13],ok=t[4]==='ok',d=r.tenggat&&new Date(r.tenggat),dekat=d&&Math.abs(r.tenggat-Date.now())<6*864e5;
- const kn=t[12]?[]:ok?['Terkumpul',t[3]]:t[4]==='tutup'?['Ditutup']:r.balik?['Dikembaliin',d&&t[11]]:!d?(t[3]==='tanpa deadline'?[]:[t[3]]):t[2]==='Telat'?[t[11]]:[t[3],t[11]];
+ const kn=t[12]?[]:ok?['Terkumpul',t[3]]:t[4]==='tutup'?['Ditutup']:r.balik?['Dikembalikan',d&&t[11]]:!d?(t[3]==='tanpa tenggat'?[]:[t[3]]):t[2]==='Terlambat'?[t[11]]:[t[3],t[11]];
  return`<button class="t ${t[4]}" data-t="${i}" aria-label="${esc([t[1],t[0],t[10],ok||t[4]==='tutup'||!d?'':t[11]].filter(Boolean).join(', '))}"><span class="dn">${ok?CEK:d?(dekat?HR[d.getDay()]:BL[d.getMonth()]).slice(0,3)+`<b>${d.getDate()}</b>`:'Bebas'}</span><span><span class="n">${esc(t[1])}</span><span class="b2"><span class="s">${esc(t[0])}</span>${kn[0]?`<span class="rl">${kn.filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}</span></span>${PANAH}</button>`}
 const mid=(a,b,c='')=>`<div class="mid"><strong>${a}</strong><p class="s">${b}</p>${c}</div>`,lnk=(k,x)=>`<button class="lnk" data-k="${k}">${x}</button>`;
 const jamNow=()=>jamD(new Date()),HARI=new Date().toDateString();
@@ -179,19 +179,19 @@ let day=0,gulir='',yakin='';   // yakin: id kelas yang lagi ditanya "beneran di 
 const CEK='<svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5.5l3.8 3.8 7.2-7.8"/></svg>';
 // c[5]: id pertemuan. Keadaannya dari aplikasinya: [buka | kirim | ragu | beres | tutup, catatan]
 function hadir(id){const[k,note]=id&&S.hadir?.[id]||[];if(!k||k==='tutup')return'';const b=(a,x,c)=>`<button class="${c}" data-p="${a}" data-i="${esc(id)}">${x}</button>`;
- return'<div class="hd">'+(k==='kirim'?`<button class="btn" disabled>Lagi nandain di SIX…</button>`:k==='beres'?`<p class="good">Hadir. Udah kecatet di SIX.</p>`
- :k==='ragu'?`<p>Hitungan hadir lu di SIX belum nambah.</p>${b('six','Cek di SIX','lnk')}`
- :yakin===id?`<p>Tandai cuma kalau lu beneran di kelasnya.</p>${b('ya',CEK+'Gue di kelas','btn')}${b('batal','Batal','lnk')}`
+ return'<div class="hd">'+(k==='kirim'?`<button class="btn" disabled>Menandai kehadiran di SIX…</button>`:k==='beres'?`<p class="good">Hadir. Sudah tercatat di SIX.</p>`
+ :k==='ragu'?`<p>Jumlah kehadiran kamu di SIX belum bertambah.</p>${b('six','Periksa di SIX','lnk')}`
+ :yakin===id?`<p>Tandai hanya jika kamu memang hadir di kelas.</p>${b('ya',CEK+'Saya di kelas','btn')}${b('batal','Batal','lnk')}`
  :`${note?`<p class="err" role="alert">${esc(note)}</p>`:''}${b('tanya',CEK+'Tandai hadir','btn')}${note?b('six','Buka SIX','lnk'):''}`)+'</div>'}
 $('days').innerHTML=D.map((x,i)=>`<button data-d="${i}" aria-label="${x[2]}">${x[0]}<b>${x[1]}</b></button>`).join('');
 function drawDay(){
  document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===day));
  $('days').style.setProperty('--i',day);
  const d=D[day],cs=d[3],ada=S.masuk||S.bulan.length>0;$('days').hidden=!ada; const cur=cs.find(c=>c[1]<=v&&v<c[2]),nx=cs.find(c=>c[1]>v),k=cur||nx,tm=D[day+1];
- $('dt').textContent=d[2]+', '+jam(v);const tahu=d[5]&&!d[4],awal=!ada?'Halo':!S.waktu?'Sebentar':!tahu?'Cek SIX':cs.length?'Pulang':'Kosong';
+ $('dt').textContent=d[2]+', '+jam(v);const tahu=d[5]&&!d[4],awal=!ada?'Halo':!S.waktu?'Sebentar':!tahu?'Periksa SIX':cs.length?'Selesai':'Kosong';
  $('bg').textContent=k?k[3]:awal;$('bg').style.fontSize=(k?k[3]:awal).length>8?'30px':'';$('pl').textContent=k?k[4]:'';
- $('sum').innerHTML=cur?`<span>${esc(cur[0])}</span>, ${dur(cur[2]-v)} lagi`:nx?`<span>${esc(nx[0])}</span>, mulai ${dur(nx[1]-v)} lagi`:!ada?'Login dulu, nanti jadwal lu muncul di jalan ini.':!S.waktu?'Jadwal lu lagi diambil dari SIX.':!d[5]?'SIX belum nampilin jadwal bulan ini.':d[4]?'Ada kelas yang nggak kebaca hari ini.'
-  :cs.length?'Kelas beres.'+(tm&&tm[5]&&!tm[4]?' Besoknya '+(tm[3].length?`${tm[3].length} kelas, mulai ${jam(tm[3][0][1])}.`:'kosong.'):''):v<5.5||v>18.2?'Nggak ada kelas. Istirahat dulu.':'Nggak ada kelas. Main layangan dulu.';
+ $('sum').innerHTML=cur?`<span>${esc(cur[0])}</span>, ${dur(cur[2]-v)} lagi`:nx?`<span>${esc(nx[0])}</span>, mulai ${dur(nx[1]-v)} lagi`:!ada?'Login agar jadwal kamu muncul di sini.':!S.waktu?'Jadwal kamu sedang diambil dari SIX.':!d[5]?'SIX belum menampilkan jadwal bulan ini.':d[4]?'Ada kelas hari ini yang tidak terbaca.'
+  :cs.length?(tm&&tm[5]&&!tm[4]?'Besoknya '+(tm[3].length?`${tm[3].length} kelas, mulai ${jam(tm[3][0][1])}.`:'tidak ada kelas.'):'Tidak ada kelas lagi.'):v<5.5||v>18.2?'Tidak ada kelas. Selamat beristirahat.':'Tidak ada kelas. Saatnya bersantai.';
  $('sc').value=Math.round(v*60);$('sc').setAttribute('aria-valuetext',`${jam(v)}, ${k?$('bg').textContent+' '+k[4]+', ':''}${$('sum').textContent}`);
  $('pk').hidden=!day&&v===now;
  const lagi=cs.length?0:S.kelas.filter(x=>x.tgl>d[6]).sort((a,b)=>a.tgl.localeCompare(b.tgl)||a.mulai-b.mulai)[0];
@@ -199,13 +199,13 @@ function drawDay(){
  $('cls').innerHTML=cs.length?'<ul>'+cs.map((c,i)=>{
   const past=c[2]<=v,on=c===cur,g=i?c[1]-cs[i-1][2]:0,live=on&&!day&&v===now;
   return(g?`<li class="gap">Kosong ${dur(g)}</li>`:'')+`<li class="k ${past?'past':''} ${on?'on':''}"${live?' aria-current="time"':''}><span class="tm ${on?'':'s'}">${jam(c[1])}</span><span><span class="n">${esc(c[0])}</span><span class="s">${esc(c[4])}</span></span><span class="room${c[3].length>6?' pjg':''}">${esc(c[3])}</span>${hadir(c[5])}</li>`}).join('')+'</ul>'
-  :!ada?mid('Jadwal kuliah lu dari SIX','Login sekali di halaman ITB. Password lu nggak lewat widget ini.','<button class="cta" data-k="login">Login ke akun ITB</button>')
-  :!S.waktu||!tahu?'':mid('Seharian kosong',lagi?`Kelas berikutnya ${hari(new Date(lagi.tgl+'T12:00'))} ${jam(lagi.mulai/60)}, ${esc(lagi.nama)}${lagi.ruang?' di '+esc(lagi.ruang):''}.`:'Belum ada kelas lagi di SIX bulan ini.');
- if(d[4])$('cls').insertAdjacentHTML('beforeend',`<p class="s" style="padding:10px 0">Ada ${d[4]} kelas yang nggak kebaca. ${lnk('six','Cek di SIX')}</p>`);
+  :!ada?mid('Jadwal kuliah dari SIX','Cukup login sekali di halaman resmi ITB. Kata sandi kamu tidak melewati widget ini.','<button class="cta" data-k="login">Login ke akun ITB</button>')
+  :!S.waktu||!tahu?'':mid('Tidak ada kelas',lagi?`Kelas berikutnya ${hari(new Date(lagi.tgl+'T12:00'))} ${jam(lagi.mulai/60)}, ${esc(lagi.nama)}${lagi.ruang?' di '+esc(lagi.ruang):''}.`:'Belum ada kelas lagi di SIX bulan ini.');
+ if(d[4])$('cls').insertAdjacentHTML('beforeend',`<p class="s" style="padding:10px 0">Ada ${d[4]} kelas yang tidak terbaca. ${lnk('six','Periksa di SIX')}</p>`);
  // keadaan sambungan, paling bawah
- const P={habis:['Sesi ITB lu habis.','login','Login lagi'],offline:['Nggak bisa nyambung ke SIX.','perbarui','Coba lagi'],jeda:['SIX minta jeda dulu. Nanti dicoba lagi sendiri.'],dataInduk:['SIX minta lu ngisi Pengkinian Data Induk dulu.','six','Buka SIX'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di SIX.'],berubah:['Halaman SIX berubah, jadwalnya nggak kebaca.','six','Buka SIX']}[S.pesan];
+ const P={habis:['Sesi ITB kamu berakhir.','login','Login lagi'],offline:['Tidak dapat terhubung ke SIX.','perbarui','Coba lagi'],jeda:['SIX meminta jeda. Akan dicoba lagi secara otomatis.'],dataInduk:['SIX meminta kamu mengisi Pengkinian Data Induk.','six','Buka SIX'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di SIX.'],berubah:['Halaman SIX berubah sehingga jadwal tidak terbaca.','six','Buka SIX']}[S.pesan];
  const kp=kapan(S.waktu);
- if(ada)$('cls').insertAdjacentHTML('beforeend',`<p class="ft">${S.sibuk?'Lagi ngambil jadwal dari SIX…':P?`${P[0]}${kp?' Jadwal ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari SIX, diperbarui '+kp:''}</p>`);
+ if(ada)$('cls').insertAdjacentHTML('beforeend',`<p class="ft">${S.sibuk?'Mengambil jadwal dari SIX…':P?`${P[0]}${kp?' Jadwal ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari SIX, diperbarui '+kp:''}</p>`);
  // kelas yang lagi jalan atau berikutnya selalu kelihatan; gulungan lu sendiri nggak diganggu
  const ul=$('cls').querySelector('ul');if(ul){if(gk===gulir)ul.scrollTop=gl;else{const r=k&&ul.querySelectorAll('.k')[cs.indexOf(k)];ul.scrollTop=r?r.offsetTop-ul.offsetTop-(r.offsetTop+r.offsetHeight-ul.offsetTop>ul.clientHeight?24:1e4):0}}gulir=gk;if(fp&&open<0)$('cls').querySelector('[data-p]')?.focus({preventScroll:true});
  absen();art();
@@ -220,15 +220,15 @@ function drawTask(){const left=T.filter(t=>t[4]!=='ok'&&t[4]!=='tutup'&&!t[12]).
  if(ganti&&!calm.matches)$('isi').animate([{opacity:0},{opacity:0,offset:.3},{opacity:1}],{duration:260});
  if(!$('th').hidden)setTimeout(()=>document.querySelectorAll('.sheet').forEach((x,i)=>x.classList.toggle('gone',i>=left)),60);
  const ada=U.masuk||U.waktu>0,kp=kapan(U.waktu);
- $('tsum').textContent=!ada?'Belum nyambung ke Edunex':!kp?'Lagi diambil dari Edunex':left?left+' belum dikumpulin':lm?'Tinggal yang telat lama':T.length?'Semua udah dikumpulin':'Nggak ada tugas';
- const dc=U.dicek?`<p class="ft">${U.sibuk?'Lagi ngecek Edunex…':'Terakhir dicek '+jamT(new Date(U.dicek))}</p>`:'';
- const P=!U.masuk&&!U.pesan?['Sesi Edunex lu habis.','loginEdunex','Login lagi']:{mati:['Edunex lagi nggak ngerespons.','cekEdunex','Coba lagi'],offline:['Nggak ada sambungan internet.','cekEdunex','Coba lagi'],jeda:['Edunex minta jeda dulu. Nanti dicoba lagi sendiri.'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di Edunex.'],berubah:['Data Edunex berubah, tugasnya nggak kebaca.','edunex','Buka Edunex']}[U.pesan]||(U.gagal.length?[`${U.gagal.length} matkul nggak kebaca: ${esc(U.gagal.join(', '))}.`,'edunex','Cek di Edunex']:0);
- const ft=`<p class="ft">${U.sibuk?'Lagi ngambil tugas dari Edunex…':P?`${P[0]}${kp&&(U.pesan||!U.masuk)?' Daftar ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari Edunex, diperbarui '+kp:''}${umpet?` <button class="lnk" data-h="balik">Balikin ${umpet} yang dihapus</button>`:''}</p>`;
- const isi=open>=0?form():buka?`<div class="tua"><button class="back" data-h="tutup">Kembali ke daftar</button><div><h3 class="n">Telat seminggu lebih</h3><p class="s">Kalau dihapus, cuma hilang dari widget. Di Edunex tetap ada.</p></div><ul>${T.map((t,i)=>t[12]?`<li class="lm" data-id="${t[9]}">${baris(t,i)}<button class="lnk" data-h="${t[9]}" aria-label="Hapus ${esc(t[1])} dari widget">Hapus</button></li>`:'').join('')}</ul><div class="row"><button class="btn" data-h="semua">Hapus semua</button></div></div>`:!ada?(U.pesan==='mati'?mid('Edunex lagi mati','Servernya nggak ngerespons, padahal SIX jalan. Gue cek tiap 30 menit. Kalau udah hidup, tombol login muncul di sini.',lnk('cekEdunex','Cek sekarang'))+dc
-  :U.pesan==='offline'?mid('Nggak ada internet','Edunex dicek lagi begitu internetnya nyambung.',lnk('cekEdunex','Cek sekarang'))+dc
-  :!U.dicek?mid('Ngecek Edunex','Sebentar, servernya lagi dites.')
-  :mid('Tugas lu dari Edunex','Login sekali di halaman ITB. Password lu nggak lewat widget ini.','<button class="cta" data-k="loginEdunex">Login ke Edunex</button>')):!T.length?(kp?mid('Nggak ada tugas','Tugas baru bakal muncul sendiri di sini.'):'')+ft
- :`<ul>${T.map((t,i)=>t[12]?'':`${kel(t)!==kel(T[i-1]||t)||!i?`<li class="gp">${kel(t)}</li>`:''}<li>${baris(t,i)}</li>`).join('')}</ul>${lm?`<div class="lh"><button class="bk" data-h="buka">${lm} telat seminggu lebih<svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg></button><button class="lnk" data-h="semua">Hapus semua</button></div>`:''}${ft}`;
+ $('tsum').textContent=!ada?'Belum terhubung ke Edunex':!kp?'Sedang diambil dari Edunex':left?left+' belum dikumpulkan':lm?'Tersisa yang sudah lama terlambat':T.length?'Semua sudah dikumpulkan':'Tidak ada tugas';
+ const dc=U.dicek?`<p class="ft">${U.sibuk?'Memeriksa Edunex…':'Terakhir diperiksa '+jamT(new Date(U.dicek))}</p>`:'';
+ const P=!U.masuk&&!U.pesan?['Sesi Edunex kamu berakhir.','loginEdunex','Login lagi']:{mati:['Edunex sedang tidak merespons.','cekEdunex','Coba lagi'],offline:['Tidak ada sambungan internet.','cekEdunex','Coba lagi'],jeda:['Edunex meminta jeda. Akan dicoba lagi secara otomatis.'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di Edunex.'],berubah:['Data Edunex berubah sehingga tugas tidak terbaca.','edunex','Buka Edunex']}[U.pesan]||(U.gagal.length?[`${U.gagal.length} mata kuliah tidak terbaca: ${esc(U.gagal.join(', '))}.`,'edunex','Periksa di Edunex']:0);
+ const ft=`<p class="ft">${U.sibuk?'Mengambil tugas dari Edunex…':P?`${P[0]}${kp&&(U.pesan||!U.masuk)?' Daftar ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari Edunex, diperbarui '+kp:''}${umpet?` <button class="lnk" data-h="balik">Kembalikan ${umpet} yang dihapus</button>`:''}</p>`;
+ const isi=open>=0?form():buka?`<div class="tua"><button class="back" data-h="tutup">Kembali ke daftar</button><div><h3 class="n">Terlambat lebih dari seminggu</h3><p class="s">Jika dihapus, tugas hanya hilang dari widget. Di Edunex tetap ada.</p></div><ul>${T.map((t,i)=>t[12]?`<li class="lm" data-id="${t[9]}">${baris(t,i)}<button class="lnk" data-h="${t[9]}" aria-label="Hapus ${esc(t[1])} dari widget">Hapus</button></li>`:'').join('')}</ul><div class="row"><button class="btn" data-h="semua">Hapus semua</button></div></div>`:!ada?(U.pesan==='mati'?mid('Edunex sedang tidak aktif','Server Edunex tidak merespons, sedangkan SIX berjalan normal. Widget memeriksa ulang setiap 30 menit. Tombol login muncul di sini setelah Edunex aktif.',lnk('cekEdunex','Periksa sekarang'))+dc
+  :U.pesan==='offline'?mid('Tidak ada internet','Edunex akan diperiksa lagi setelah internet tersambung.',lnk('cekEdunex','Periksa sekarang'))+dc
+  :!U.dicek?mid('Memeriksa Edunex','Mohon tunggu sebentar.')
+  :mid('Tugas dari Edunex','Cukup login sekali di halaman resmi ITB. Kata sandi kamu tidak melewati widget ini.','<button class="cta" data-k="loginEdunex">Login ke Edunex</button>')):!T.length?(kp?mid('Tidak ada tugas','Tugas baru akan muncul di sini secara otomatis.'):'')+ft
+ :`<ul>${T.map((t,i)=>t[12]?'':`${kel(t)!==kel(T[i-1]||t)||!i?`<li class="gp">${kel(t)}</li>`:''}<li>${baris(t,i)}</li>`).join('')}</ul>${lm?`<div class="lh"><button class="bk" data-h="buka">${lm} sudah lama terlambat<svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg></button><button class="lnk" data-h="semua">Hapus semua</button></div>`:''}${ft}`;
  // gambar ulang cuma kalau isinya berubah, biar posisi gulir dan fokus nggak ilang
  if(isi===tampil&&open<0)return;tampil=isi;const gs=$('task').querySelector('ul')?.scrollTop||0;$('task').innerHTML=isi;const ul=$('task').querySelector('ul');if(ul)ul.scrollTop=gs;
  bind();sorot();
@@ -238,22 +238,22 @@ const btnWeb='<button class="lnk" data-a="web">Buka di Edunex</button>';
 const isiF=t=>{const r=t?.[13]||{},x=teks(r.jawaban||'');return{text:x,asli:x,lama:(r.berkas||[]).map(n=>({n,pakai:true})),tanda:r.tanda||'',kunci:/<(img|table|a|figure|iframe|video|audio|math|object|embed)\b/i.test(r.jawaban||'')||(r.jawaban||'').length>=20000}};
 // kunci: teks drafnya punya gambar, tabel, atau tautan. Kalau diketik ulang di sini semuanya ilang, jadi dikirim apa adanya.
 const berubahF=()=>!!(F.file||F.step||(F.text||'')!==(F.asli||'')||F.lama?.some(x=>!x.pakai));
-const lagiKirim=()=>F.persen>=0?`Lagi ngunggah ${F.persen}%`:'Lagi ngumpulin…';
+const lagiKirim=()=>F.persen>=0?`Mengunggah ${F.persen}%`:'Mengumpulkan…';
 function form(){const t=T[open],ok=t[4]==='ok'||F.beres,ur=teks(t[7]||''),sw=ok?'Terkumpul':t[4]==='tutup'?'Ditutup':t[13]?.tenggat?t[11]:'';
- const h=`<div class="form"><div class="fh"><button class="back" data-a="back" ${F.step==='send'?'disabled':''}>Kembali ke daftar</button><h3 class="n">${esc(t[1])}</h3><span class="sw ${ok?'good':t[4]==='hot'?'err':''}">${sw}</span><p class="s">${esc(t[0])}, ${t[8]}</p></div><div class="dua"><div class="ki">${ur?`<p class="ur" tabindex="0">${esc(ur)}</p>`:'<p class="s">Nggak ada petunjuk di Edunex.</p>'}</div><div class="ka">`;
- if(t[4]==='ok')return h+`${t[6]?`<div class="file"><span><b>${esc(t[6])}</b><span class="s">${t[3]?'Dikumpulin '+t[3]:'Ada di Edunex'}</span></span></div>`:''}<div class="aksi">${F.cek?`<p class="err" role="alert">${F.err}</p>`:`<p class="good">${F.beres?'Terkumpul. Barusan dicek ulang di Edunex.':'Tugas ini udah terkumpul.'}</p>`}<div class="row">${btnWeb}</div></div></div></div></div>`;
- if(t[4]==='tutup')return h+`<p>Tugas ini udah ditutup, dan belum ada jawaban lu di Edunex.</p><div class="row">${btnWeb}</div></div></div></div>`;
- if(F.beres)return h+`<p class="good">Terkumpul. Barusan dicek ulang di Edunex.</p></div></div></div>`;
- const buka=t[13]?.mulai;if(buka>Date.now())return h+`<p>Belum bisa dikumpulin. Dibuka dosennya ${pjg(new Date(buka))}.</p><div class="row">${btnWeb}</div></div></div></div>`;
- if(t[5])return h+`<p>Ini tugas kelompok. Edunex cuma nerima tugas kelompok lewat webnya.</p><div class="row"><button class="btn" data-a="web">Buka di Edunex</button></div></div></div></div>`;
+ const h=`<div class="form"><div class="fh"><button class="back" data-a="back" ${F.step==='send'?'disabled':''}>Kembali ke daftar</button><h3 class="n">${esc(t[1])}</h3><span class="sw ${ok?'good':t[4]==='hot'?'err':''}">${sw}</span><p class="s">${esc(t[0])}, ${t[8]}</p></div><div class="dua"><div class="ki">${ur?`<p class="ur" tabindex="0">${esc(ur)}</p>`:'<p class="s">Tidak ada petunjuk di Edunex.</p>'}</div><div class="ka">`;
+ if(t[4]==='ok')return h+`${t[6]?`<div class="file"><span><b>${esc(t[6])}</b><span class="s">${t[3]?'Dikumpulkan '+t[3]:'Ada di Edunex'}</span></span></div>`:''}<div class="aksi">${F.cek?`<p class="err" role="alert">${F.err}</p>`:`<p class="good">${F.beres?'Terkumpul. Sudah diperiksa ulang di Edunex.':'Tugas ini sudah terkumpul.'}</p>`}<div class="row">${btnWeb}</div></div></div></div></div>`;
+ if(t[4]==='tutup')return h+`<p>Tugas ini sudah ditutup dan jawaban kamu tidak ada di Edunex.</p><div class="row">${btnWeb}</div></div></div></div>`;
+ if(F.beres)return h+`<p class="good">Terkumpul. Sudah diperiksa ulang di Edunex.</p></div></div></div>`;
+ const buka=t[13]?.mulai;if(buka>Date.now())return h+`<p>Belum dapat dikumpulkan. Dosen membukanya pada ${pjg(new Date(buka))}.</p><div class="row">${btnWeb}</div></div></div></div>`;
+ if(t[5])return h+`<p>Ini tugas kelompok. Edunex hanya menerima tugas kelompok melalui webnya.</p><div class="row"><button class="btn" data-a="web">Buka di Edunex</button></div></div></div></div>`;
  const x=F,dis=x.step==='send'?'disabled':'';
- return h+(x.lama||[]).map((l,i)=>`<div class="file"><span><b${l.pakai?'':' class="s"'}>${esc(l.n)}</b><span class="s">${l.pakai?'Dari draf lu di Edunex':'Nggak ikut dikumpulin'}</span></span><button class="lnk" data-a="lepas" data-n="${i}" ${dis} aria-label="${l.pakai?'Lepas':'Pakai lagi'} ${esc(l.n)}">${l.pakai?'Lepas':'Pakai lagi'}</button></div>`).join('')+(x.file?`<div class="file"><span><b>${esc(x.file.name)}</b><span class="s">${size(x.file.size)}</span></span><button class="lnk" data-a="pick" ${dis}>Ganti</button></div>`:`<button class="drop" data-a="pick"><span class="n">${x.lama?.some(l=>l.pakai)?'Tambah file di sini':'Taruh file di sini'}</span><span class="s">atau klik buat pilih, maks. 100 MB</span></button>`)
- +`<label>Teks jawaban<textarea id="txt" ${dis} ${x.kunci?'readonly':''} placeholder="Contoh: Laporan terlampir">${esc(x.text||'')}</textarea>${x.kunci?'<span class="s">Jawaban lu ada gambar, tabel, atau tautannya. Dikirim utuh, ngubahnya di web Edunex.</span>':''}</label><div class="aksi">${x.err?`<p class="err" role="alert">${x.err}</p>`:''}`
- +(x.step==='ask'?`<p>Kumpulin sekarang? ${t[2]==='Telat'?'Ini udah lewat deadline, jadi bakal kecatet telat. ':''}Setelah terkumpul, nggak bisa diganti dari widget.</p><div class="row"><button class="btn" data-a="yes">Ya, kumpulin</button><button class="lnk" data-a="no">Batal</button></div>`
- :x.step==='send'?`<div class="row"><button class="btn" id="lk" disabled>${lagiKirim()}</button></div>`:`<div class="row"><button class="btn" data-a="ask">Kumpulin</button>${btnWeb}</div>`)+'</div></div></div></div>'}
+ return h+(x.lama||[]).map((l,i)=>`<div class="file"><span><b${l.pakai?'':' class="s"'}>${esc(l.n)}</b><span class="s">${l.pakai?'Dari draf kamu di Edunex':'Tidak ikut dikumpulkan'}</span></span><button class="lnk" data-a="lepas" data-n="${i}" ${dis} aria-label="${l.pakai?'Lepas':'Gunakan lagi'} ${esc(l.n)}">${l.pakai?'Lepas':'Gunakan lagi'}</button></div>`).join('')+(x.file?`<div class="file"><span><b>${esc(x.file.name)}</b><span class="s">${size(x.file.size)}</span></span><button class="lnk" data-a="pick" ${dis}>Ganti</button></div>`:`<button class="drop" data-a="pick"><span class="n">${x.lama?.some(l=>l.pakai)?'Tambahkan file di sini':'Letakkan file di sini'}</span><span class="s">atau klik untuk memilih, maks. 100 MB</span></button>`)
+ +`<label>Teks jawaban<textarea id="txt" ${dis} ${x.kunci?'readonly':''} placeholder="Contoh: Laporan terlampir">${esc(x.text||'')}</textarea>${x.kunci?'<span class="s">Jawaban kamu berisi gambar, tabel, atau tautan, jadi dikirim utuh. Ubah isinya di web Edunex.</span>':''}</label><div class="aksi">${x.err?`<p class="err" role="alert">${x.err}</p>`:''}`
+ +(x.step==='ask'?`<p>Kumpulkan sekarang? ${t[2]==='Terlambat'?'Tenggat sudah lewat, jadi akan tercatat terlambat. ':''}Setelah terkumpul, tugas tidak dapat diganti dari widget.</p><div class="row"><button class="btn" data-a="yes">Ya, kumpulkan</button><button class="lnk" data-a="no">Batal</button></div>`
+ :x.step==='send'?`<div class="row"><button class="btn" id="lk" disabled>${lagiKirim()}</button></div>`:`<div class="row"><button class="btn" data-a="ask">Kumpulkan</button>${btnWeb}</div>`)+'</div></div></div></div>'}
 const size=b=>b>=1e6?(b/1e6).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1e3))+' KB';
 // F.lama kosong: formulirnya keburu ketutup pas lu masih milih file
-function take(x){const file=x instanceof File?x:x?.[0];if(!file||!F.lama||F.step==='send')return;F.step='';if(x.length>1)F.err='Baru bisa satu file sekaligus. Jadiin ZIP dulu, terus taruh lagi.';else if(!/\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png)$/i.test(file.name))F.err='Edunex nggak nerima jenis file ini. Pakai PDF, Office, ZIP, RAR, JPG, atau PNG.';else if(file.size>100e6)F.err='File-nya lebih dari 100 MB. Kecilin dulu, terus coba lagi.';else if(!file.size)F.err='File-nya kosong. Cek lagi file lu.';else{F.file=file;F.err='';timpa()}draw()}
+function take(x){const file=x instanceof File?x:x?.[0];if(!file||!F.lama||F.step==='send')return;F.step='';if(x.length>1)F.err='Hanya bisa satu file. Gabungkan menjadi ZIP, lalu letakkan lagi.';else if(!/\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png)$/i.test(file.name))F.err='Edunex tidak menerima jenis file ini. Gunakan PDF, Office, ZIP, RAR, JPG, atau PNG.';else if(file.size>100e6)F.err='Ukuran file lebih dari 100 MB. Perkecil, lalu coba lagi.';else if(!file.size)F.err='File kosong. Periksa kembali file kamu.';else{F.file=file;F.err='';timpa()}draw()}
 // File baru yang namanya sama kayak di draf = gantinya: yang lama dilepas. Bisa dipakai lagi dari tombolnya.
 const sama=s=>s.normalize('NFC');
 function timpa(){F.lama.forEach(l=>{const x=!!F.file&&sama(l.n)===sama(F.file.name);if(x)l.pakai=false;else if(l.ganti)l.pakai=true;l.ganti=x})}
@@ -262,7 +262,7 @@ function go(i,file){open=i;F=isiF(T[i]);draw();if(file&&!T[i][4].match(/ok|tutup
 const focusA=a=>document.querySelector(`[data-a=${a}]`)?.focus({preventScroll:true});
 const A={back(){const id=T[open]?.[9];open=-1;F={};susunTugas();draw();document.querySelector(`[data-t="${T.findIndex(t=>t[9]===id)}"]`)?.focus({preventScroll:true})},pick(){$('pick').click()},no(){F.step='';draw();focusA('ask')},lepas(b){const l=F.lama[b.dataset.n];l.pakai=!l.pakai;F.step='';draw()},
  web(){kirim('edunex')},
- ask(){const kurang=T[open][13].wajib!==false&&!F.file&&!F.lama.some(l=>l.pakai);F.err=kurang?'Pilih file tugasnya dulu.':!F.kunci&&!(F.text||'').trim()?'Isi teks jawabannya dulu. Edunex mewajibkan ini.':'';F.step=F.err?'':'ask';draw();F.err?(kurang?focusA('pick'):$('txt').focus()):focusA('yes')},
+ ask(){const kurang=T[open][13].wajib!==false&&!F.file&&!F.lama.some(l=>l.pakai);F.err=kurang?'Pilih file tugas terlebih dahulu.':!F.kunci&&!(F.text||'').trim()?'Isi teks jawaban terlebih dahulu. Edunex mewajibkannya.':'';F.step=F.err?'':'ask';draw();F.err?(kurang?focusA('pick'):$('txt').focus()):focusA('yes')},
  yes(){F.step='send';F.persen=F.file?0:-1;F.err='';draw();
   const isi={id:T[open][9],tanda:F.tanda,lepas:F.lama.flatMap((l,i)=>l.pakai?[]:[i])};if(F.text!==F.asli)isi.teks=F.text;if(F.file){isi.nama=F.file.name;isi.ukuran=F.file.size;isi.diubah=F.file.lastModified}
   // di Windows file-nya ikut dititipin, di Mac aplikasinya udah tahu tempatnya sejak ditaruh
@@ -270,7 +270,7 @@ const A={back(){const id=T[open]?.[9];open=-1;F={};susunTugas();draw();document.
 window.hasilKumpul=x=>{if(open<0||T[open][9]!==x.id||F.step!=='send')return;
  if('persen'in x){F.persen=x.persen;if($('lk'))$('lk').textContent=lagiKirim();return}
  if(x.hasil==='gagal'){F.step='';F.err=x.pesan}else F=x.hasil==='beres'?{beres:1}:{...isiF(T[open]),err:x.pesan,baru:1,cek:x.hasil==='cek'};   // cek: udah terkumpul, tapi ada yang perlu lu lihat. draf, ragu: isiannya ngikut yang ada di Edunex sekarang
- if(F.beres)$('live').textContent='Terkumpul. Barusan dicek ulang di Edunex.';draw()};
+ if(F.beres)$('live').textContent='Terkumpul. Sudah diperiksa ulang di Edunex.';draw()};
 const hasF=e=>F.step!=='send'&&e.dataTransfer.types.includes('Files');
 function bind(){document.querySelectorAll('[data-t],.drop').forEach(b=>{b.ondragover=e=>{if(hasF(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';b.classList.add('over')}};b.ondragleave=()=>b.classList.remove('over');b.ondrop=e=>{e.preventDefault();e.stopPropagation();const x=e.dataTransfer.files;b.dataset.t?go(+b.dataset.t,x):take(x)}});
  if($('txt'))$('txt').oninput=e=>{F.text=e.target.value}}
@@ -354,7 +354,7 @@ if(WIN){const kl=document.documentElement.classList;kl.add('win');addEventListen
 // langit bagian atas buat mindahin widget
 $('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))kirim('geser')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)kirim(b.dataset.k)});
-window.terima=x=>{for(const i in x.hadir||{})if(x.hadir[i][0]==='beres'&&S.hadir?.[i]?.[0]!=='beres')$('live').textContent='Hadir. Udah kecatet di SIX.';S=x;susun();drawDay();gerak(5000)};
+window.terima=x=>{for(const i in x.hadir||{})if(x.hadir[i][0]==='beres'&&S.hadir?.[i]?.[0]!=='beres')$('live').textContent='Hadir. Sudah tercatat di SIX.';S=x;susun();drawDay();gerak(5000)};
 // Lagi ngisi formulir: isiannya nggak diganggu, kecuali drafnya di Edunex emang berubah.
 window.terimaTugas=x=>{U=x;if(x.buang)BUANG=new Set(x.buang);susunTugas();if(open<0)F={};
  if(open>=0&&!F.beres){const n=isiF(T[open]);if(!berubahF()||F.baru)F={...n,err:F.err,cek:F.cek,baru:x.sibuk&&F.baru};else if(n.tanda===F.tanda||F.step)return;else F={...n,file:F.file&&n.lama.some(l=>sama(l.n)===sama(F.file.name))&&!F.lama.some(l=>sama(l.n)===sama(F.file.name))?null:F.file,text:F.text===F.asli?n.text:F.text,err:F.err};timpa()}
