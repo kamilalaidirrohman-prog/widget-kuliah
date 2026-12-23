@@ -70,7 +70,7 @@ namespace WidgetKuliah
         async Task UjiTampil()
         {
             six.Kabar = edunex.Kabar = () => { };   // jawaban server jangan nimpa data contoh
-            Cetak("windows " + Environment.OSVersion.Version + ", webview2 " + mesin.BrowserVersionString + ", dpi " + W32.GetDpiForWindow(Handle) + ", layar " + Screen.PrimaryScreen.Bounds + ", ukuran " + Bounds);
+            Cetak("windows " + Environment.OSVersion.Version + ", webview2 " + mesin.BrowserVersionString + ", " + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture + ", dpi " + W32.GetDpiForWindow(Handle) + ", layar " + Screen.PrimaryScreen.Bounds + ", ukuran " + Bounds);
             await Tunggu(5, () => !edunex.Sibuk);
             await Task.Delay(800);
 
@@ -90,9 +90,9 @@ namespace WidgetKuliah
             }
 
             // jendela: di belakang jendela lain, nggak ngerebut fokus, sudutnya tembus
-            var lain = new Form { Text = "Jendela lain", BackColor = Color.Fuchsia, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(Left - 40, Top + 100, 300, 200), ShowInTaskbar = true };
+            var lain = new Form { Text = "Jendela lain", BackColor = Color.Fuchsia, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(Left - 40, Top + 320, 300, 150), ShowInTaskbar = true };
             lain.Show(); lain.Activate(); await Task.Delay(400);
-            var temu = new Point(Left + 60, Top + 200);
+            var temu = new Point(Left + 60, Top + 420);
             Pastiin("di belakang jendela lain", GetAncestor(WindowFromPoint(temu), 2) == lain.Handle);
             Pastiin("widgetnya nggak aktif", W32.GetForegroundWindow() != Handle, W32.Kelas(W32.GetForegroundWindow()));
             Pastiin("nggak ada di Alt+Tab", (CreateParams.ExStyle & 0x80) != 0);

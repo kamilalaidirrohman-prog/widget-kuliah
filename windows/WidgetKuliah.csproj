@@ -13,6 +13,8 @@
     <Company>Widget Kuliah contributors</Company>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>ikon.ico</ApplicationIcon>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
     <DebugType>none</DebugType>
     <NoWarn>$(NoWarn);CS0649</NoWarn> <!-- diisi pembaca JSON -->
     <DefaultItemExcludes>$(DefaultItemExcludes);obj*\**;jadi\**</DefaultItemExcludes>
@@ -21,10 +23,16 @@
     <DefineConstants Condition="'$(Uji)' == '1'">$(DefineConstants);UJI</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" GeneratePathProperty="true" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Security" />
     <Reference Include="System.Web.Extensions" />
     <Content Include="..\web\index.html;..\web\six.js" Link="web\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Penghubung WebView2 buat tiap jenis prosesor. Bawaannya cuma nyalin yang 32-bit, yang bikin aplikasinya gagal di laptop ARM. -->
+  <Target Name="PenghubungWebView2" AfterTargets="Build">
+    <ItemGroup><Penghubung Include="win-x64;win-arm64;win-x86" /></ItemGroup>
+    <Copy SourceFiles="$(PkgMicrosoft_Web_WebView2)\runtimes\%(Penghubung.Identity)\native\WebView2Loader.dll" DestinationFolder="$(OutDir)runtimes\%(Penghubung.Identity)\native" />
+    <Delete Files="$(OutDir)WebView2Loader.dll" />
+  </Target>
 </Project>
