@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Widget Kuliah</title>
+<style>
+/* Ukurannya tetap 655 x 655. Dikali 0,8 = 524: sama persis kayak tiga kolom widget Mac. Isi yang panjang digulir. */
+:root{--tray:#f3f3f4;--card:#fff;--ink:#17181a;--sub:#62656a;--line:#17181a17;--fill:#ececee;--thumb:#fff;--due:#c0281f;--ok:#1d7443;--edge:#17181a14;--e:.2s cubic-bezier(.16,1,.3,1)}
+[data-theme=dark]{--tray:#1d1e20;--card:#28292c;--ink:#f3f3f4;--sub:#a9acb2;--line:#ffffff1a;--fill:#1d1e20;--thumb:#3b3d41;--due:#ff9488;--ok:#7ed3a0;--edge:#ffffff1f}
+*{box-sizing:border-box;margin:0}
+html{overflow:hidden}
+body{font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;-webkit-user-select:none;cursor:default}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+h2{font-size:20px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
+ul{list-style:none;padding:0}
+li+li{border-top:1px solid var(--line)}
+.s{color:var(--sub)}
+.n{font-size:16px;font-weight:500;line-height:1.4;display:block}
+
+.w{width:655px;height:655px;display:grid;grid-template:232px minmax(0,1fr)/1fr 1fr;gap:8px;padding:8px;border-radius:28px;background:var(--tray);box-shadow:inset 0 0 0 1px var(--edge)}
+.card{min-width:0;min-height:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--edge);padding:8px 16px;display:flex;flex-direction:column}
+/* tanpa batang gulir biar kanannya tetap rata; ujung bawah yang memudar nandain masih ada lanjutannya */
+.card ul{flex:1 1 0;min-height:0;overflow-y:auto;margin:0 -8px;padding:0 8px 10px}
+.card ul,.ur{-webkit-mask:linear-gradient(#000 calc(100% - 20px),#0000)}
+:is(.card ul,.ur,.form)::-webkit-scrollbar{display:none}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;max-width:34ch;padding:32px 0}
+.mid strong{font-size:16px;font-weight:600}
+.ft{margin-top:auto;padding:8px 0 4px;color:var(--sub);font-size:12px}
+.cta,.btn{background:var(--ink);color:var(--card);font-weight:500;border-radius:12px;padding:8px 16px;min-height:40px}:is(.cta,.btn).sorot:not(:disabled){opacity:.88}
+.cta{align-self:flex-start;margin-top:12px;padding:10px 16px}
+.lnk{font-weight:500;padding:8px 0;min-height:40px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}.lnk.sorot{text-decoration-color:currentColor}
+.ft .lnk{padding:0;min-height:24px}
+
+/* pemandangan */
+.scene{grid-column:1/-1;position:relative;border-radius:20px;overflow:hidden;color:var(--st);background:var(--b)}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero{position:absolute;left:20px;top:12px;pointer-events:none;max-width:345px}
+.hero h2{font-size:14px;line-height:1.5;font-weight:500;letter-spacing:0}
+.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.big b{font-size:40px;line-height:1.05;font-weight:600;letter-spacing:-.03em}.big span{font-size:16px;font-weight:500}
+#sum{display:flex;white-space:nowrap}#sum span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.peek{position:absolute;right:12px;top:12px;background:#fff;color:#17181a;border-radius:12px;padding:8px 12px;font-weight:500}.peek.sorot{background:#f0f0f1}
+.scrub{position:absolute;left:0;bottom:0;width:100%;height:112px;margin:0;-webkit-appearance:none;background:none;cursor:pointer;border-radius:0 0 20px 20px}
+.scrub::-webkit-slider-runnable-track{height:112px}.scrub::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:112px;background:none;cursor:grab}.scrub::-webkit-slider-thumb:active{cursor:grabbing}
+.scrub:focus-visible{outline:2px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 5px #17181a}
+.win-d{fill:#24384a;opacity:.35}.on .win-d{fill:#ffdf7e;opacity:1}
+.bld{transition:transform .3s cubic-bezier(.175,.885,.32,1.275);transform-box:fill-box;transform-origin:50% 100%}.bld.on{transform:scaleY(1.07)}
+.cloud{animation:dr 40s ease-in-out infinite alternate}.cloud+.cloud{animation-duration:56s;animation-direction:alternate-reverse}@keyframes dr{to{transform:translateX(48px)}}
+.kite{animation:kt 3.2s ease-in-out infinite alternate;transform-origin:8px -16px}@keyframes kt{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+body:not(.gerak) :is(.cloud,.kite){animation-play-state:paused}
+.leg{transform-origin:0 -13px;transform:rotate(-12deg)}.leg+.leg{transform:rotate(12deg)}.walk .leg{animation:lg .28s ease-in-out infinite alternate}.walk .leg+.leg{animation-direction:alternate-reverse}@keyframes lg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+
+/* jadwal */
+.days{position:relative;display:grid;grid-template-columns:repeat(7,1fr);background:var(--fill);border-radius:12px;padding:4px;margin:8px 0}
+.days::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/7);border-radius:8px;background:var(--thumb);box-shadow:0 0 0 1px var(--edge);transform:translateX(calc(var(--i)*100%));transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.days button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;padding:0;border-radius:8px;color:var(--sub);font-size:12px;line-height:16px;font-weight:500}
+.days button b{font-size:17px;line-height:22px;font-weight:600;color:var(--ink)}
+.days button.sorot{color:var(--ink)}.days [aria-pressed=true]{font-weight:600}
+.k{display:grid;grid-template-columns:48px 1fr auto;column-gap:12px;padding:10px 0;align-items:baseline}
+.k .n,.t .n{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.room{font-size:20px;font-weight:600;line-height:1.2;text-align:right}.room.pjg{font-size:14px;line-height:1.4;max-width:88px;overflow-wrap:anywhere}
+.past .n,.past .room{color:var(--sub);font-weight:400}.on .n,.on .tm{font-weight:600}
+.gap{padding:8px 0 8px 60px;color:var(--sub)}
+
+/* tugas */
+.th{display:flex;justify-content:space-between;align-items:center;padding:8px 0 4px;min-height:60px}
+.pile{position:relative;width:64px;height:48px;margin-right:4px}
+.sheet{position:absolute;left:14px;top:4px;width:32px;height:40px;border-radius:4px;background:repeating-linear-gradient(#fdfbf5 0 5px,#cfd3d6 5px 6px);border:4px solid #fdfbf5;box-shadow:0 0 0 1px #17181a2e;transform:translate(var(--x),0) rotate(var(--r));transition:transform .25s cubic-bezier(.16,1,.3,1),opacity .6s ease-in}
+.sheet.gone{transform:translate(90px,-120px) rotate(60deg);opacity:0}
+.t{position:relative;transition:background .15s;width:calc(100% + 16px);margin:0 -8px;padding:8px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:baseline;border-radius:12px}
+.t.sorot{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.t>span{min-width:0}.t>span:first-child .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .d{text-align:right;max-width:132px}.t .d b{display:grid;font-size:16px;line-height:1.4;font-weight:500}
+.hot .d b{color:var(--due);font-weight:600}
+:is(.ok,.tutup) :is(.n,.d b){color:var(--sub);font-weight:400}.ok .d .s{display:none}
+.form{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;margin:0 -4px;padding:4px 4px 8px}.form>*{flex-shrink:0}
+.back{align-self:flex-start;color:var(--sub);padding:4px 0;min-height:32px}.back.sorot{color:var(--ink)}
+.ur{flex:0 1 auto;min-height:63px;padding-bottom:10px;white-space:pre-line;overflow-y:auto;-webkit-user-select:text;overflow-wrap:anywhere}
+.row{margin-top:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.good{color:var(--ok);font-weight:500}.err{color:var(--due)}
+/* kursor di tugas: baris bawahnya naik diganti deadline lengkap, kanannya jadi hitung mundur. Tinggi baris nggak berubah. */
+.mk,.dl,.t .d span{transition:transform var(--e),opacity .15s}
+.t .d b span{grid-area:1/1;white-space:nowrap}
+.dl,.hm{opacity:0;transform:translateY(8px)}
+.dl{position:absolute;left:8px;right:8px;bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t:is(.sorot,:focus-visible) :is(.dl,.d b .hm){opacity:1;transform:none}
+.t:is(.sorot,:focus-visible) :is(.mk,.d .s,.d b .tg){opacity:0;transform:translateY(-8px)}
+.card:has(.t:is(.sorot,:focus-visible)) .sheet:nth-child(2):not(.gone){transform:translate(14px,-5px) rotate(16deg)}
+/* telat lebih dari seminggu */
+.lh{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);white-space:nowrap}
+.lh .bk{padding:0;display:flex;align-items:center;gap:8px;min-height:40px;font-weight:500}.lh .bk svg{transition:transform var(--e)}.lh .bk.sorot svg{transform:translateX(3px)}
+.lm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;overflow:hidden}
+.lm .t{width:calc(100% + 8px);margin:0 0 0 -8px;grid-template-columns:minmax(0,1fr)}
+.tua{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:4px 0 0}.tua ul{margin-top:4px}
+/* formulir ngumpulin (tahap 5) */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:88px;text-align:center;border:1px dashed var(--sub);border-radius:12px;padding:12px}
+.drop.sorot{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.t.over,.drop.over{outline:2px solid var(--ink);outline-offset:-2px}
+.file{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.file>span{min-width:0}.file b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+label{display:block;font-weight:500}textarea{display:block;width:100%;height:64px;margin-top:4px;resize:none;font:inherit;color:inherit;background:var(--card);border:1px solid var(--sub);border-radius:12px;padding:8px 12px;-webkit-user-select:text}
+@media(prefers-reduced-motion:reduce){.days::before,.sheet,.t,.t *,.lh .bk svg{transition:none}.cloud,.kite,.walk .leg{animation:none}}
+</style></head><body>
+<main>
+ <section class="w" aria-label="Widget kuliah">
+  <div class="scene" id="scene"><svg id="art" aria-hidden="true"></svg><div class="hero"><h2 id="dt"></h2><p class="big"><b id="bg"></b><span id="pl"></span></p><p id="sum"></p></div><input class="scrub" id="sc" type="range" min="360" max="1140" step="5" aria-label="Lihat jam lain"><button class="peek" id="pk" hidden>Balik ke sekarang</button></div>
+  <div class="card"><div class="days" id="days"></div><div id="cls" style="display:contents"></div></div>
+  <div class="card"><div class="th" id="th"><div><h2>Tugas</h2><p class="s" id="tsum"></p></div><div class="pile" aria-hidden="true"><i class="sheet" style="--x:-9px;--r:-11deg"></i><i class="sheet" style="--x:8px;--r:9deg"></i><i class="sheet" style="--x:-3px;--r:-4deg"></i><i class="sheet" style="--x:2px;--r:3deg"></i></div></div><div id="task" style="display:contents"></div></div>
+ </section>
+ <input type="file" id="pick" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png">
+ <p id="live" role="status" style="position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+// Jadwal dari SIX lewat terima(), tugas dari Edunex lewat terimaTugas(). Dua-duanya dikirim aplikasinya.
+const HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const hari=d=>`${HR[d.getDay()]}, ${d.getDate()} ${BL[d.getMonth()]}`;
+const tgl=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d};
+const kunci=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let S={masuk:false,sibuk:false,pesan:'',waktu:0,kelas:[],gagal:[],bulan:[]},D=[];
+// tiap hari: [singkatan, tanggal, nama panjang, kelas [nama, mulai, selesai, ruang, jenis], jumlah nggak kebaca, bulannya kebaca, kunci]
+function susun(){D=[...Array(7)].map((_,i)=>{const d=tgl(i),h=hari(d),k=kunci(d);return[h.slice(0,3),d.getDate(),h,
+ S.kelas.filter(c=>c.tgl===k).sort((a,b)=>a.mulai-b.mulai).map(c=>[c.nama,c.mulai/60,c.selesai/60,c.ruang||'Cek SIX',c.jenis]),S.gagal.filter(x=>x===k).length,S.bulan.includes(k.slice(0,7).replace('-','')),k]})}
+susun();
+// T: [matkul, nama, hari, jam, kelas tampilan, kelompok, nama file, uraian, keterangan waktu, id]
+const T=[];let KUMPUL=false;   // ngumpulin dari widget: tahap 5
+let U={masuk:false,sibuk:true,pesan:'',waktu:0,dicek:0,gagal:[],tugas:[]};
+const jam=h=>{const m=Math.round(h*60);return String(m/60|0).padStart(2,'0')+'.'+String(m%60).padStart(2,'0')},jamD=d=>d.getHours()+d.getMinutes()/60,jamT=d=>jam(jamD(d));
+const bln=d=>d.getDate()+' '+BL[d.getMonth()].slice(0,3),tglT=d=>HR[d.getDay()].slice(0,3)+' '+bln(d);
+// jam terakhir diperbarui, pakai tanggal kalau bukan hari ini
+const kapan=ms=>{if(!ms)return'';const d=new Date(ms);return(d.toDateString()===new Date().toDateString()?'':bln(d)+' ')+jamT(d)};
+const teks=h=>(new DOMParser().parseFromString(h.replace(/<(br|\/p|\/li|\/div)\b[^>]*>/gi,'$&\n'),'text/html').body.textContent||'').replace(/[ \t\u00a0]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
+let BUANG=new Set(),umpet=0,buka=false;   // BUANG: id tugas lama yang dihapus dari widget (disimpen aplikasinya), umpet: berapa yang lagi nggak ditampilin
+const pjg=d=>hari(d)+' '+jamT(d),wkt=d=>tglT(d)+' '+jamT(d);
+const sisa=ms=>{const m=Math.abs(ms)/6e4,x=m<60?Math.max(1,Math.round(m))+' menit':m<2880?Math.round(m/60)+' jam':Math.floor(m/1440)+' hari';return ms<0?'Telat '+x:x+' lagi'};
+function susunTugas(){umpet=0;const n=Date.now(),mg=7*864e5,hr=d=>Math.round((new Date(d).setHours(12,0,0,0)-new Date().setHours(12,0,0,0))/864e5);
+ const x=U.tugas.map(t=>{const d=t.tenggat?new Date(t.tenggat):null,lewat=d&&t.tenggat<n,tutup=t.tutup||(lewat&&!t.telat),h=d?hr(d):0;
+  // yang udah beres atau ketutup cuma tampil seminggu
+  if(t.terkumpul){const k=t.dikumpul&&new Date(t.dikumpul);return(Math.max(t.dikumpul||0,t.tenggat||0)<n-mg)?0:[2,-(t.dikumpul||0),[t.matkul,t.nama,'Terkumpul',k?tglT(k):'','ok',t.kelompok,0,t.uraian,k?'terkumpul '+wkt(k):'terkumpul',t.id,k?'Dikumpulin '+pjg(k):'Udah terkumpul','Terkumpul']]}
+  if(tutup)return lewat&&t.tenggat<n-mg?0:[1,-(t.tenggat||0),[t.matkul,t.nama,'Ditutup',d?tglT(d):'','tutup',t.kelompok,0,t.uraian,d?'ditutup '+wkt(d):'udah ditutup',t.id,d?'Ditutup '+pjg(d):'Udah ditutup','Ditutup']];
+  const lama=t.mulai&&t.mulai>n,a=lewat?['Telat','masih diterima']:d?[h===0?'Hari ini':h===1?'Besok':h<7?HR[d.getDay()].slice(0,3)+' '+d.getDate():bln(d),jamT(d)]:['Bebas','tanpa deadline'];
+  if(t.balik)a[1]='dikembaliin, '+a[1];else if(lama)a[1]='dibuka '+tglT(new Date(t.mulai));
+  const tua=lewat&&!t.balik&&t.tenggat<n-mg;if(tua&&BUANG.has(t.id)){umpet++;return 0}
+  return[tua?3:0,tua?-t.tenggat:t.tenggat||Infinity,[t.matkul,t.nama,...a,lewat||(d&&h<=0)?'hot':'',t.kelompok,0,t.uraian,d?`deadline ${wkt(d)}${lewat?', telat tapi masih diterima':''}${t.balik?'. Dikembaliin dosen, perlu dikumpulin lagi.':''}`:'tanpa deadline',t.id,d?'Deadline '+pjg(d):'Nggak ada deadline',d?sisa(t.tenggat-n):'Bebas',tua]]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||(a[1]===b[1]?0:a[1]<b[1]?-1:1)).map(a=>a[2]);
+ const id=open>=0&&T[open]?.[9];T.splice(0,T.length,...x);if(open>=0)open=T.findIndex(t=>t[9]===id)}
+const mid=(a,b,c='')=>`<div class="mid"><strong>${a}</strong><p class="s">${b}</p>${c}</div>`,lnk=(k,x)=>`<button class="lnk" data-k="${k}">${x}</button>`;
+const jamNow=()=>jamD(new Date()),HARI=new Date().toDateString();
+const kirim=(aksi,isi)=>window.webkit?.messageHandlers?.app?.postMessage({aksi,isi});
+let now=jamNow(),v=now,vis=6,open=-1,F={};const esc=x=>x.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
+const dur=h=>{const m=Math.round(h*60),j=m/60|0,r=m%60;return[j&&j+' jam',r&&r+' menit'].filter(Boolean).join(' ')};
+let day=0,gulir='';
+$('days').innerHTML=D.map((x,i)=>`<button data-d="${i}" aria-label="${x[2]}">${x[0]}<b>${x[1]}</b></button>`).join('');
+function drawDay(){
+ document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===day));
+ $('days').style.setProperty('--i',day);
+ const d=D[day],cs=d[3],ada=S.masuk||S.bulan.length>0;$('days').hidden=!ada; const cur=cs.find(c=>c[1]<=v&&v<c[2]),nx=cs.find(c=>c[1]>v),k=cur||nx,tm=D[day+1];
+ $('dt').textContent=d[2]+', '+jam(v);const tahu=d[5]&&!d[4],awal=!ada?'Halo':!S.waktu?'Sebentar':!tahu?'Cek SIX':cs.length?'Pulang':'Kosong';
+ $('bg').textContent=k?k[3]:awal;$('bg').style.fontSize=(k?k[3]:awal).length>8?'30px':'';$('pl').textContent=k?k[4]:'';
+ $('sum').innerHTML=cur?`<span>${esc(cur[0])}</span>, ${dur(cur[2]-v)} lagi`:nx?`<span>${esc(nx[0])}</span>, mulai ${dur(nx[1]-v)} lagi`:!ada?'Login dulu, nanti jadwal lu muncul di jalan ini.':!S.waktu?'Jadwal lu lagi diambil dari SIX.':!d[5]?'SIX belum nampilin jadwal bulan ini.':d[4]?'Ada kelas yang nggak kebaca hari ini.'
+  :cs.length?'Kelas beres.'+(tm&&tm[5]&&!tm[4]?' Besoknya '+(tm[3].length?`${tm[3].length} kelas, mulai ${jam(tm[3][0][1])}.`:'kosong.'):''):v<5.5||v>18.2?'Nggak ada kelas. Istirahat dulu.':'Nggak ada kelas. Main layangan dulu.';
+ $('sc').value=Math.round(v*60);$('sc').setAttribute('aria-valuetext',`${jam(v)}, ${k?$('bg').textContent+' '+k[4]+', ':''}${$('sum').textContent}`);
+ $('pk').hidden=!day&&v===now;
+ const lagi=cs.length?0:S.kelas.filter(x=>x.tgl>d[6]).sort((a,b)=>a.tgl.localeCompare(b.tgl)||a.mulai-b.mulai)[0];
+ const gl=$('cls').querySelector('ul')?.scrollTop||0,gk=d[6]+(k?k[1]:'');
+ $('cls').innerHTML=cs.length?'<ul>'+cs.map((c,i)=>{
+  const past=c[2]<=v,on=c===cur,g=i?c[1]-cs[i-1][2]:0,live=on&&!day&&v===now;
+  return(g?`<li class="gap">Kosong ${dur(g)}</li>`:'')+`<li class="k ${past?'past':''} ${on?'on':''}"${live?' aria-current="time"':''}><span class="tm ${on?'':'s'}">${jam(c[1])}</span><span><span class="n">${esc(c[0])}</span><span class="s">${esc(c[4])}</span></span><span class="room${c[3].length>6?' pjg':''}">${esc(c[3])}</span></li>`}).join('')+'</ul>'
+  :!ada?mid('Jadwal kuliah lu dari SIX','Login sekali di halaman ITB. Password lu nggak lewat widget ini.','<button class="cta" data-k="login">Login ke akun ITB</button>')
+  :!S.waktu||!tahu?'':mid('Seharian kosong',lagi?`Kelas berikutnya ${hari(new Date(lagi.tgl+'T12:00'))} ${jam(lagi.mulai/60)}, ${esc(lagi.nama)}${lagi.ruang?' di '+esc(lagi.ruang):''}.`:'Belum ada kelas lagi di SIX bulan ini.');
+ if(d[4])$('cls').insertAdjacentHTML('beforeend',`<p class="s" style="padding:10px 0">Ada ${d[4]} kelas yang nggak kebaca. ${lnk('six','Cek di SIX')}</p>`);
+ // keadaan sambungan, paling bawah
+ const P={habis:['Sesi ITB lu habis.','login','Login lagi'],offline:['Nggak bisa nyambung ke SIX.','perbarui','Coba lagi'],jeda:['SIX minta jeda dulu. Nanti dicoba lagi sendiri.'],dataInduk:['SIX minta lu ngisi Pengkinian Data Induk dulu.','six','Buka SIX'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di SIX.'],berubah:['Halaman SIX berubah, jadwalnya nggak kebaca.','six','Buka SIX']}[S.pesan];
+ const kp=kapan(S.waktu);
+ if(ada)$('cls').insertAdjacentHTML('beforeend',`<p class="ft">${S.sibuk?'Lagi ngambil jadwal dari SIX…':P?`${P[0]}${kp?' Jadwal ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari SIX, diperbarui '+kp:''}</p>`);
+ // kelas yang lagi jalan atau berikutnya selalu kelihatan; gulungan lu sendiri nggak diganggu
+ const ul=$('cls').querySelector('ul');if(ul){if(gk===gulir)ul.scrollTop=gl;else{const r=k&&ul.querySelectorAll('.k')[cs.indexOf(k)];ul.scrollTop=r?r.offsetTop-ul.offsetTop-(r.offsetTop+r.offsetHeight-ul.offsetTop>ul.clientHeight?24:1e4):0}}gulir=gk;
+ art();
+}
+function draw(){drawDay();drawTask()}
+let tampil='';
+function drawTask(){const left=T.filter(t=>t[4]!=='ok'&&t[4]!=='tutup'&&!t[12]).length,lm=T.filter(t=>t[12]).length;if(!lm)buka=false;$('th').hidden=open>=0||buka;
+ if(!$('th').hidden)setTimeout(()=>document.querySelectorAll('.sheet').forEach((x,i)=>x.classList.toggle('gone',i>=left)),60);
+ const ada=U.masuk||U.waktu>0,kp=kapan(U.waktu);
+ $('tsum').textContent=!ada?'Belum nyambung ke Edunex':!kp?'Lagi diambil dari Edunex':left?left+' belum dikumpulin':lm?'Tinggal yang telat lama':T.length?'Semua udah dikumpulin':'Nggak ada tugas';
+ const dc=U.dicek?`<p class="ft">${U.sibuk?'Lagi ngecek Edunex…':'Terakhir dicek '+jamT(new Date(U.dicek))}</p>`:'';
+ const P=!U.masuk&&!U.pesan?['Sesi Edunex lu habis.','loginEdunex','Login lagi']:{mati:['Edunex lagi nggak ngerespons.','cekEdunex','Coba lagi'],offline:['Nggak ada sambungan internet.','cekEdunex','Coba lagi'],jeda:['Edunex minta jeda dulu. Nanti dicoba lagi sendiri.'],bukanMahasiswa:['Akun ini bukan akun mahasiswa di Edunex.'],berubah:['Data Edunex berubah, tugasnya nggak kebaca.','edunex','Buka Edunex']}[U.pesan]||(U.gagal.length?[`${U.gagal.length} matkul nggak kebaca: ${esc(U.gagal.join(', '))}.`,'edunex','Cek di Edunex']:0);
+ const ft=`<p class="ft">${U.sibuk?'Lagi ngambil tugas dari Edunex…':P?`${P[0]}${kp&&(U.pesan||!U.masuk)?' Daftar ini dari '+kp+'.':''}${P[1]?' '+lnk(P[1],P[2]):''}`:kp?'Dari Edunex, diperbarui '+kp:''}${umpet?` <button class="lnk" data-h="balik">Balikin ${umpet} yang dihapus</button>`:''}</p>`;
+ const isi=open>=0?form():buka?`<div class="tua"><button class="back" data-h="tutup">Kembali ke daftar</button><div><h3 class="n">Telat seminggu lebih</h3><p class="s">Kalau dihapus, cuma hilang dari widget. Di Edunex tetap ada.</p></div><ul>${T.map((t,i)=>t[12]?`<li class="lm" data-id="${t[9]}"><button class="t" data-t="${i}"><span><span class="n">${esc(t[1])}</span><span class="s mk">${esc(t[0])}</span></span><span class="s dl">${t[10].replace('Deadline ','')}</span></button><button class="lnk" data-h="${t[9]}" aria-label="Hapus ${esc(t[1])} dari widget">Hapus</button></li>`:'').join('')}</ul><div class="row"><button class="btn" data-h="semua">Hapus semua</button></div></div>`:!ada?(U.pesan==='mati'?mid('Edunex lagi mati','Servernya nggak ngerespons, padahal SIX jalan. Gue cek tiap 30 menit. Kalau udah hidup, tombol login muncul di sini.',lnk('cekEdunex','Cek sekarang'))+dc
+  :U.pesan==='offline'?mid('Nggak ada internet','Edunex dicek lagi begitu Mac lu nyambung.',lnk('cekEdunex','Cek sekarang'))+dc
+  :!U.dicek?mid('Ngecek Edunex','Sebentar, servernya lagi dites.')
+  :mid('Tugas lu dari Edunex','Login sekali di halaman ITB. Password lu nggak lewat widget ini.','<button class="cta" data-k="loginEdunex">Login ke Edunex</button>')):!T.length?(kp?mid('Nggak ada tugas','Tugas baru bakal muncul sendiri di sini.'):'')+ft
+ :`<ul>${T.map((t,i)=>t[12]?'':`<li class="${t[4]}"><button class="t" data-t="${i}"><span><span class="n">${esc(t[1])}</span><span class="s mk">${esc(t[0])}</span></span><span class="d"><b><span class="tg">${t[2]}</span><span class="hm">${t[11]}</span></b><span class="s">${t[3]}</span></span><span class="s dl">${t[10]}</span></button></li>`).join('')}</ul>${lm?`<div class="lh"><button class="bk" data-h="buka">${lm} telat seminggu lebih<svg width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg></button><button class="lnk" data-h="semua">Hapus semua</button></div>`:''}${ft}`;
+ // gambar ulang cuma kalau isinya berubah, biar posisi gulir dan fokus nggak ilang
+ if(isi===tampil&&open<0)return;tampil=isi;const gs=$('task').querySelector('ul')?.scrollTop||0;$('task').innerHTML=isi;const ul=$('task').querySelector('ul');if(ul)ul.scrollTop=gs;
+ bind();sorot();
+}
+const btnWeb='<button class="lnk" data-a="web">Buka di Edunex</button>';
+function form(){const t=T[open],h=`<div class="form"><button class="back" data-a="back">Kembali ke daftar</button><div><h3 class="n">${esc(t[1])}</h3><p class="s">${esc(t[0])}, ${t[8]}</p></div>`,ur=teks(t[7]||''),ub=ur?`<p class="ur" tabindex="0">${esc(ur)}</p>`:'';
+ if(t[4]==='ok')return h+ub+`${t[6]?`<div class="file"><span><b>${esc(t[6])}</b><span class="s">Dikumpulin ${t[3]}</span></span></div>`:''}<p class="good">Tugas ini udah terkumpul.</p><div class="row">${btnWeb}</div></div>`;
+ if(t[4]==='tutup')return h+ub+`<p>Tugas ini udah ditutup, dan belum ada jawaban lu di Edunex.</p><div class="row">${btnWeb}</div></div>`;
+ if(!KUMPUL)return h+(ub||'<p class="s">Dosennya nggak nulis petunjuk.</p>')+`<div class="row"><button class="btn" data-a="web">Buka di Edunex</button></div></div>`;
+ if(t[5])return h+`<p>Ini tugas kelompok. Edunex cuma nerima tugas kelompok lewat webnya.</p><div class="row"><button class="btn" data-a="web">Buka di Edunex</button></div></div>`;
+ const x=F,dis=x.step==='send'?'disabled':'';
+ return h+(x.file?`<div class="file"><span><b>${esc(x.file.name)}</b><span class="s">${size(x.file.size)}</span></span><button class="lnk" data-a="pick" ${dis}>Ganti</button></div>`:`<button class="drop" data-a="pick"><span class="n">Taruh file di sini</span><span class="s">atau klik buat pilih. PDF, Office, ZIP, RAR, JPG, PNG, maks. 100 MB</span></button>`)
+ +`<label>Teks jawaban<textarea id="txt" ${dis} placeholder="Contoh: Laporan terlampir">${esc(x.text||'')}</textarea></label>${x.err?`<p class="err" role="alert">${x.err}</p>`:''}`
+ +(x.step==='ask'?`<p>Kumpulin sekarang? Setelah terkumpul, nggak bisa diganti dari widget.</p><div class="row"><button class="btn" data-a="yes">Ya, kumpulin</button><button class="lnk" data-a="no">Batal</button></div>`
+ :x.step==='send'?`<div class="row"><button class="btn" disabled>Lagi ngirim…</button></div>`:`<div class="row"><button class="btn" data-a="ask">Kumpulin</button>${btnWeb}</div>`)+'</div>'}
+const size=b=>b>=1e6?(b/1e6).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+function take(file){if(!file||F.step==='send')return;F.step='';if(!/\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png)$/i.test(file.name))F.err='Edunex nggak nerima jenis file ini. Pakai PDF, Office, ZIP, RAR, JPG, atau PNG.';else if(file.size>100e6)F.err='File-nya lebih dari 100 MB. Kecilin dulu, terus coba lagi.';else{F.file=file;F.err=''}draw()}
+function go(i,file){open=i;F={};draw();if(file&&KUMPUL&&T[i][4]!=='ok'&&!T[i][5])take(file);document.querySelector('.back').focus({preventScroll:true})}
+const focusA=a=>document.querySelector(`[data-a=${a}]`)?.focus({preventScroll:true});
+const A={back(){const i=open;open=-1;draw();document.querySelector(`[data-t="${i}"]`).focus({preventScroll:true})},pick(){$('pick').click()},no(){F.step='';draw();focusA('ask')},
+ web(){kirim('edunex')},
+ ask(){F.err=!F.file?'Pilih file tugasnya dulu.':!(F.text||'').trim()?'Isi teks jawabannya dulu. Edunex mewajibkan ini.':'';F.step=F.err?'':'ask';draw();F.err?(F.file?$('txt').focus():focusA('pick')):focusA('yes')},
+ yes(){F.step='';F.err='Ini masih data contoh, jadi nggak ada yang dikirim. Kumpulin lewat Edunex dulu.';draw();focusA('ask')}};
+const hasF=e=>KUMPUL&&e.dataTransfer.types.includes('Files');
+function bind(){document.querySelectorAll('[data-t],.drop').forEach(b=>{b.ondragover=e=>{if(hasF(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';b.classList.add('over')}};b.ondragleave=()=>b.classList.remove('over');b.ondrop=e=>{e.preventDefault();e.stopPropagation();const x=e.dataTransfer.files[0];b.dataset.t?go(+b.dataset.t,x):take(x)}});
+ if($('txt'))$('txt').oninput=e=>{F.text=e.target.value}}
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
+$('pick').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+const catat=ids=>{BUANG=new Set(ids);kirim('buang',[...BUANG]);susunTugas();drawTask()};
+function hapus(ids){const li=[...document.querySelectorAll('.lm')].filter(x=>ids.includes(+x.dataset.id)),beres=()=>catat([...BUANG,...ids]);
+ if(calm.matches||!li.length)return beres();
+ Promise.all(li.map((x,i)=>x.animate([{transform:'none',opacity:1,height:x.offsetHeight+'px'},{transform:'translateX(40px)',opacity:0,height:x.offsetHeight+'px',offset:.5},{transform:'translateX(40px)',opacity:0,height:0}],{duration:300,delay:i*40,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished)).then(beres)}
+$('task').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h;
+ if(k==='buka'||k==='tutup'){buka=k==='buka';drawTask();document.querySelector(buka?'.back':'[data-h=buka]').focus({preventScroll:true})}
+ else if(k==='balik')catat([])
+ else hapus(k==='semua'?T.filter(t=>t[12]).map(t=>t[9]):[+k])});
+$('task').onclick=e=>{const b=e.target.closest('[data-t],[data-a]');if(b)b.dataset.t?go(+b.dataset.t):A[b.dataset.a]()};
+$('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){day=+b.dataset.d;v=day?(D[day][3][0]?.[1]??10):now;drawDay()}};
+$('sc').oninput=e=>{v=e.target.value/60;if(!day&&Math.abs(v-now)<.05)v=now;drawDay()};
+$('pk').onclick=()=>{day=0;v=now;drawDay();$('sc').focus({preventScroll:true})};
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),svg=$('art'),H=232,G=192,W=$('scene').clientWidth;let key='',run=0,dir=1;
+const rnd=i=>{const x=Math.sin(i*127.1+3)*43758.5;return x-Math.floor(x)};
+const X=h=>24+(Math.min(19,Math.max(6,h))-6)/13*(W-48);
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),css=c=>`rgb(${c.map(Math.round)})`;
+const lum=c=>{const[r,g,b]=c.map(x=>(x/=255)<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+// jam, langit atas, langit bawah, gunung, bukit, rumput, jalan, gelap
+const MALAM=['#13233c','#36546f','#263f58','#22403f','#2d4a38','#5a6068'];
+const K=[[4.6,...MALAM,1],[5.4,'#4b6d8c','#e8a77e','#5f7688','#4f6b62','#567a52','#a3927a',.5],[6,'#8fc3dd','#ffd7a8','#9db7c4','#86ab8c','#7fb069','#e6d3ad',0],[9,'#7cc8f0','#d9f1fb','#8fb9cf','#7fb58a','#79b85f','#ecdcb9',0],[13,'#62bdee','#cdecfb','#86b5cf','#76b184','#72b558','#efe0be',0],[16,'#86c5e4','#fdebc4','#9ab3bf','#86ab7c','#86b25a','#ecd7ab',0],[17.6,'#f0956a','#ffd58a','#b58d70','#7c8a68','#7f9450','#dcb98a',.25],[18.3,'#34506e','#e79566','#4c5b74','#3f5a55','#4a6645','#8f8074',.7],[19,...MALAM,1]].map(k=>[k[0],...k.slice(1,7).map(rgb),k[7]]);
+function at(h){let i=0;while(i<K.length-2&&h>K[i+1][0])i++;const a=K[i],b=K[i+1],t=Math.min(1,Math.max(0,(h-a[0])/(b[0]-a[0])));return[...[1,2,3,4,5,6].map(j=>mix(a[j],b[j],t)),a[7]+(b[7]-a[7])*t]}
+function house(c,i){const x=X(c[1])+3,w=X(c[2])-X(c[1])-6,m=x+w/2,lt=/^7\d{3}\b|labtek/i.test(c[3]),lb=/\blab\b/i.test(c[3]),h=lt?44:lb?46:66,y=G-h,col=lt?'#f1e2c6':lb?'#4fa39b':/^\d{4}\b/.test(c[3])?'#ec7757':'#f2b441';
+ let b=`<path fill="${col}" d="M${x} ${y}h${w}v${h}h${-w}z"/>`,q='';
+ if(lt)b+=`<path fill="#7d4433" d="M${x-5} ${y+2}Q${x+w*.16} ${y-4} ${x+w*.24} ${y-12}H${x+w*.76}Q${x+w*.84} ${y-4} ${x+w+5} ${y+2}z"/><path fill="#9a5640" d="M${x+w*.2} ${y-10}Q${x+w*.32} ${y-14} ${x+w*.38} ${y-24}H${x+w*.62}Q${x+w*.68} ${y-14} ${x+w*.8} ${y-10}z"/>`;
+ else if(lb)b+=`<path fill="#e9f0ee" d="M${m-16} ${y}a16 16 0 0 1 32 0z"/><path stroke="#17181a" stroke-width="2" d="M${m+4} ${y-15}l7-9"/>`;
+ else b+=`<path fill="#17181a" fill-opacity=".18" d="M${x} ${y}h${w}v5h${-w}z"/><path fill="#fff" fill-opacity=".9" d="M${x+w-10} ${y-9}h2v9h-2z"/><path fill="#e0453a" d="M${x+w-8} ${y-9}h8l-3 3 3 3h-8z"/>`;
+ const mx=Math.max(4,Math.floor((w-8)/8)),pl=c[3].length>mx?c[3].slice(0,mx-1).trim()+'…':c[3],pw=Math.max(42,pl.length*8+10),n=Math.max(2,Math.floor((w-8)/17)),gp=w/n;
+ for(const yy of lt||lb?[G-18]:[G-38,G-20])for(let j=0;j<n;j++)if(Math.abs(x+gp*(j+.5)-m)>9||yy<G-22)q+=`<rect class="win-d" x="${x+gp*(j+.5)-4.5}" y="${yy}" width="9" height="10" rx="1.5"/>`;
+ b+=`<path fill="#17181a" fill-opacity=".55" d="M${m-6} ${G}v-13a6 6 0 0 1 12 0v13z"/>`;
+ return`<g class="bld" data-b="${i}"><g style="filter:brightness(var(--dim))">${b}</g>${q}<rect x="${m-pw/2}" y="${y+(lt?3:6)}" width="${pw}" height="18" rx="5" fill="#fff"/><text x="${m}" y="${y+(lt?16:19)}" text-anchor="middle" font-size="13" font-weight="600" fill="#17181a">${esc(pl)}</text></g>`}
+const tree=(x,k=1)=>`<g transform="translate(${x} ${G+2}) scale(${k})"><path fill="#7a5236" d="M-2-14h4V0h-4z"/><circle cy="-22" r="12" fill="var(--t)"/><circle cx="-8" cy="-15" r="8" fill="var(--t)"/><circle cx="8" cy="-16" r="8" fill="var(--t)"/></g>`;
+const cloud=(x,y,k)=>`<g class="cloud"><path transform="translate(${x} ${y}) scale(${k})" fill="#fff" fill-opacity="var(--cl)" d="M0 20a10 10 0 0 1 3-19 16 16 0 0 1 29-4 13 13 0 0 1 18 10 7 7 0 0 1 2 13z"/></g>`;
+function art(){const cs=D[day][3],nk=day+JSON.stringify(cs);if(nk!==key){key=nk;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const free=[6.35,18.1,18.65,...cs.slice(1).map((c,i)=>c[1]-cs[i][2]>=1?(c[1]+cs[i][2])/2:0).filter(Boolean),...(cs.length?cs[0][1]>8?[7.3,8.3]:[]:[8,12.6,15,16.4])].concat(cs.length&&cs.at(-1)[2]<15?[cs.at(-1)[2]+1,cs.at(-1)[2]+2.6]:[]).filter(h=>!cs.some(c=>h>c[1]-.3&&h<c[2]+.3));
+  const hrs=[];for(const h of [...cs.map(c=>c[1]),...cs.map(c=>c[2])])if(!hrs.some(x=>Math.abs(X(x)-X(h))<40))hrs.push(h);
+  svg.innerHTML=`<defs><linearGradient id="sk" x2="0" y2="1"><stop style="stop-color:var(--a)"/><stop offset=".85" style="stop-color:var(--b)"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sk)"/>
+  <g style="opacity:calc(var(--n)*2 - 1)" fill="#fff">${Array.from({length:22},(_,i)=>`<circle cx="${W*(.47+.52*rnd(i))}" cy="${6+112*rnd(i+40)}" r="${i%3?1:1.6}"/>`).join('')}</g>
+  <g id="sun"><circle r="32" fill="#fff3c4" fill-opacity=".45"/><circle r="21" fill="#ffd34d"/></g><g id="moon"><circle r="17" fill="#f6f1dc"/><circle cx="-5" cy="-4" r="3.5" fill="#ddd6bb"/><circle cx="6" cy="5" r="2.5" fill="#ddd6bb"/></g>
+  ${cloud(W*.6,62,1)}${cloud(W*.83,84,.75)}
+  <path fill="var(--f)" d="M${W*.34} ${G}L${W*.52} ${G-70}Q${W*.54} ${G-77} ${W*.57} ${G-76}L${W*.74} ${G-73}Q${W*.77} ${G-73} ${W*.79} ${G-66}L${W} ${G-8}V${G}z"/>
+  <path fill="var(--h)" d="M0 ${G-26}Q${W*.2} ${G-58} ${W*.42} ${G-24}T${W*.78} ${G-30}T${W} ${G-34}V${G+6}H0z"/>
+  <path fill="var(--g)" d="M0 ${G-7}H${W}V${H}H0z"/><path fill="var(--p)" d="M0 ${G+3}H${W}V${H}H0z"/>
+  ${free.map((h,i)=>tree(X(h),.85+(i%3)*.16)).join('')}${cs.map(house).join('')}
+  ${hrs.map(h=>`<text x="${X(h)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--pt)">${jam(h)}</text>`).join('')}
+  <g id="wk">${cs.length?'':'<g id="ky"><g class="kite"><path d="M8-16Q60-40 78-100" fill="none" stroke="var(--st)" stroke-width="1"/><path fill="#ec7757" d="M78-130l15 18-15 24z"/><path fill="#f2b441" d="M78-130l-15 18 15 24z"/><path d="M78-88q-9 8-2 15t-3 14" fill="none" stroke="#ec7757" stroke-width="3"/></g></g>'}<g id="me"><path class="leg" d="M0-13V0h4" fill="none" stroke="#22324a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path class="leg" d="M0-13V0h4" fill="none" stroke="#2f4566" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="-11" y="-30" width="9" height="15" rx="4" fill="#f2b441"/><rect x="-6" y="-32" width="13" height="20" rx="6" fill="#2f6fde"/><circle cx="1" cy="-39" r="8" fill="#e9b48c"/><path fill="#2a211d" d="M-8-38a9 9 0 0 1 17-5q-6 2-9 0-2 4-5 4l-1 5q-2-1-2-4z"/><circle cx="5" cy="-38" r="1.1" fill="#17181a"/></g></g>`;
+  paint()}
+ svg.querySelectorAll('.bld').forEach(b=>{const c=cs[b.dataset.b];b.classList.toggle('on',c[1]<=v&&v<c[2])});
+ if(Math.abs(v-vis)>.001){if(v!==vis)dir=v>vis?1:-1;if(calm.matches||document.hidden){vis=v;paint()}else if(!run)run=requestAnimationFrame(step)}}
+function step(){const d=v-vis;vis=Math.abs(d)<.01?v:vis+Math.sign(d)*Math.max(.008,Math.abs(d)*.1);dir=d<0?-1:1;paint();run=vis===v?0:requestAnimationFrame(step);$('me')?.classList.toggle('walk',!!run)}
+function paint(){if(!$('wk'))return;const dk=document.documentElement.dataset.theme==='dark',z=c=>dk?c.map(x=>x*.74):c;let[a,b,fr,h,g,p]=at(vis).slice(0,6).map(z),n=at(vis)[6],S=$('scene').style;
+ // tulisan di langit dan jalan selalu minimal 4,6 banding 1
+ const read=(get,nudge)=>{const L=()=>get().map(lum),W1=()=>Math.min(...L().map(l=>1.05/(l+.05))),K1=()=>Math.min(...L().map(l=>(l+.05)/.0585)),w=W1()>K1();for(let i=0;i<40&&(w?W1():K1())<4.6;i++)nudge(w?[13,26,44]:[255,255,255]);return w?'#fff':'#17181a'};
+ const st=read(()=>[a,mix(a,b,.55)],t=>{a=mix(a,t,.05);b=mix(b,t,.05)}),pt=read(()=>[p],t=>{p=mix(p,t,.05)});
+ Object.entries({a:css(a),b:css(b),f:css(fr),h:css(h),g:css(g),p:css(p),t:css(mix(g,[24,74,48],.38)),n,cl:(1-n*.75)*(dk?.6:.9),dim:(1-n*.4)*(dk?.82:1),st,pt}).forEach(([k,x])=>S.setProperty('--'+k,x));
+ const arc=(t)=>[W*.56+W*.17*t,132-Math.sin(Math.PI*Math.min(1,Math.max(0,t)))*96],s=arc((vis-5.2)/13.2),m=arc(vis<5.2?.8:(vis-17.4)/8);
+ $('sun').setAttribute('transform',`translate(${s[0]} ${s[1]})`);$('sun').style.opacity=Math.min(1,Math.max(0,(vis-5)/.6))*(1-Math.min(1,Math.max(0,(vis-18)/.4)));$('moon').setAttribute('transform',`translate(${m[0]} ${m[1]})`);$('moon').style.opacity=Math.max(0,vis-18,(5.2-vis)*2);
+ $('wk').setAttribute('transform',`translate(${X(vis)} ${G+19})`);$('me').setAttribute('transform',`scale(${dir*.8} .8)`);if($('ky')){$('ky').setAttribute('transform',`scale(${X(vis)>W-110?-.66:.66} .66)`);$('ky').style.display=vis<5.5||vis>18.2?'none':''}}
+// tema ngikut Mac
+const gelap=matchMedia('(prefers-color-scheme:dark)'),tema=()=>{document.documentElement.dataset.theme=gelap.matches?'dark':'light';paint()};
+gelap.onchange=tema;
+// jam jalan terus; kalau lagi ngintip jam lain, jangan diganggu
+function detak(){if(new Date().toDateString()!==HARI&&open<0){location.reload();return}const n=jamNow();if(n===now)return;const live=!day&&v===now;now=n;if(live)v=now;drawDay();if(open<0){susunTugas();drawTask()}}
+// animasi cuma nyala pas kursor di widget atau datanya baru datang: kalau nyala terus, prosesornya kepakai 20 kali lebih banyak
+let gt,diatas=false;function gerak(ms){document.body.classList.add('gerak');clearTimeout(gt);gt=setTimeout(()=>{if(!diatas)document.body.classList.remove('gerak')},ms)}
+function kursor(x,a,b){if(x!==diatas){diatas=x;gerak(x?0:400)}ttk=x&&b>=0?[a,b]:0;sorot()}
+// pengganti :hover, yang di WebKit mati selama widgetnya bukan jendela aktif
+let ttk=0,kena=null;function sorot(){const b=ttk&&document.elementFromPoint(...ttk)?.closest('button')||null;if(b!==kena){kena?.classList.remove('sorot');b?.classList.add('sorot');kena=b}}
+addEventListener('scroll',sorot,{capture:true,passive:true});
+(function pas(){setTimeout(()=>{detak();pas()},60200-Date.now()%6e4)})();document.addEventListener('visibilitychange',()=>{if(!document.hidden)detak()});
+// langit bagian atas buat mindahin widget
+$('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))kirim('geser')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)kirim(b.dataset.k)});
+window.terima=x=>{S=x;susun();drawDay();gerak(5000)};
+window.terimaTugas=x=>{if(F.file||F.text||F.step)return;U=x;if(x.buang)BUANG=new Set(x.buang);susunTugas();drawTask()};
+tema();draw();gerak(5000);kirim('siap');
+</script></body></html>
