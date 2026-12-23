@@ -24,6 +24,7 @@ function Selesai($nama, $p) {
     & "$PSScriptRoot\keadaan.ps1" "$H\$nama\macet.png" $p.Id | Out-String | Tee-Object "$H\$nama\macet.txt" | Write-Host
     $p.Kill()
   }
+  if (Test-Path "$H\$nama\meledak.txt") { Write-Host "GAGAL meledak:"; Get-Content "$H\$nama\meledak.txt" | Write-Host }
   Write-Host "`n== $nama (keluar $($p.ExitCode))"; Get-Content "$H\$nama\log.txt" -Encoding UTF8 -ErrorAction SilentlyContinue | Write-Host
   $p.ExitCode -eq 0
 }

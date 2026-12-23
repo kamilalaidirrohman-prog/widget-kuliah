@@ -31,6 +31,9 @@ namespace WidgetKuliah
 #endif
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+#if UJI
+            Application.ThreadException += (_, e) => { System.IO.File.AppendAllText(System.IO.Path.Combine(Environment.GetEnvironmentVariable("UJI_OUT"), "meledak.txt"), e.Exception.ToString()); Environment.Exit(1); };
+#endif
             Application.Run(new Widget());
             GC.KeepAlive(satu);
         }

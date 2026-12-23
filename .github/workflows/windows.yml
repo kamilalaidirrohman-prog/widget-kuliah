@@ -16,6 +16,11 @@ jobs:
         run: |
           tzutil /s "SE Asia Standard Time"
           "0.0.0.0 six.itb.ac.id`n0.0.0.0 edunex.itb.ac.id`n0.0.0.0 sso-edunex.itb.ac.id`n0.0.0.0 api-edunex.cognisia.id" | Add-Content "$env:windir\System32\drivers\etc\hosts"
+      - name: Bersihin layar mesin tes (layar sambutan Windows dan jendela GitHub nutupin widgetnya)
+        shell: pwsh
+        run: |
+          Stop-Process -Name WWAHost -Force -ErrorAction SilentlyContinue
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
       - name: Tes
         shell: pwsh
         run: windows\uji.ps1 "$env:RUNNER_TEMP\hasil"

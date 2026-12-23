@@ -38,7 +38,7 @@ li+li{border-top:1px solid var(--line)}
 .scene>svg{position:absolute;inset:0;width:100%;height:100%}
 .hero{position:absolute;left:20px;top:12px;pointer-events:none;max-width:345px}
 .hero h2{font-size:14px;line-height:1.5;font-weight:500;letter-spacing:0}
-.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.big b{font-size:40px;line-height:1.05;font-weight:600;letter-spacing:-.03em}.big span{font-size:16px;font-weight:500}
+.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.big b{font-size:40px;line-height:1.05;font-weight:600;letter-spacing:-.03em}.win .big b{line-height:1.2}.big span{font-size:16px;font-weight:500}
 #sum{display:flex;white-space:nowrap}#sum span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .peek{position:absolute;right:12px;top:12px;background:#fff;color:#17181a;border-radius:12px;padding:8px 12px;font-weight:500}.peek.sorot{background:#f0f0f1}
 .scrub{position:absolute;left:0;bottom:0;width:100%;height:112px;margin:0;-webkit-appearance:none;background:none;cursor:pointer;border-radius:0 0 20px 20px}
@@ -288,7 +288,7 @@ function kursor(x,a,b){if(x!==diatas){diatas=x;gerak(x?0:400)}ttk=x&&b>=0?[a,b]:
 let ttk=0,kena=null;function sorot(){const b=ttk&&document.elementFromPoint(...ttk)?.closest('button')||null;if(b!==kena){kena?.classList.remove('sorot');b?.classList.add('sorot');kena=b}}
 addEventListener('scroll',sorot,{capture:true,passive:true});
 // Di Mac posisi kursor dikirim aplikasinya; di Windows halaman tetap dikabarin walau widgetnya nggak aktif
-if(WIN){addEventListener('mousemove',e=>kursor(true,e.clientX,e.clientY));document.documentElement.addEventListener('mouseleave',()=>kursor(false))}
+if(WIN){document.documentElement.classList.add('win');addEventListener('mousemove',e=>kursor(true,e.clientX,e.clientY));document.documentElement.addEventListener('mouseleave',()=>kursor(false))}
 (function pas(){setTimeout(()=>{detak();pas()},60200-Date.now()%6e4)})();document.addEventListener('visibilitychange',()=>{if(!document.hidden)detak()});
 // langit bagian atas buat mindahin widget
 $('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))kirim('geser')};
