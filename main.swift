@@ -3,7 +3,7 @@ import Network
 import WebKit
 
 // Widget Kuliah: jendela yang nempel di wallpaper, isinya web/index.html.
-// Halaman itu sendiri nggak punya akses internet. Yang nyambung ke internet cuma sambungan.swift (dipakai six.swift, edunex.swift, kumpulin.swift), hadir.swift, dan login.swift.
+// Halaman itu sendiri nggak punya akses internet. Yang nyambung ke internet cuma sambungan.swift (dipakai six.swift, edunex.swift, kumpulin.swift, versi.swift), hadir.swift, dan login.swift.
 
 final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }   // biar kolom teks bisa diketik
@@ -58,6 +58,7 @@ final class Web: WKWebView {
         }
         let n = a.edunex.umpet; if n > 0 { baris("Kembalikan \(n) tugas yang dihapus", #selector(App.kembalikan)) }
         menu.addItem(.separator())
+        if let v = a.versi.baru { baris("Unduh versi \(v)", #selector(App.unduh)) }
         menu.addItem(withTitle: "Keluar dari Widget Kuliah", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "").target = NSApp
     }
 }
@@ -105,6 +106,8 @@ final class Web: WKWebView {
     let simpan = UserDefaults.standard
     let six = Six(), login = Login(edunex: false)
     let edunex = Edunex(), loginEdunex = Login(edunex: true)
+    let versi = Versi()
+    var bukaAlamat: (URL) -> Void = { NSWorkspace.shared.open($0) }
     private var jam: Timer?
     private let jaringan = NWPathMonitor()
     private var nyambung: Bool?
@@ -152,6 +155,7 @@ final class Web: WKWebView {
         login.berhasil = { [weak self] k in Task { @MainActor in await self?.six.masuk(k) } }
         edunex.kabar = { [weak self] in self?.kirimTugas() }
         loginEdunex.berhasil = { [weak self] k in Task { @MainActor in await self?.edunex.masuk(k) } }
+        versi.kabar = { [weak self] in self?.kirimVersi() }
         jam = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in Task { @MainActor in self?.cek() } }
         jam?.tolerance = 20
         jaringan.pathUpdateHandler = { [weak self] p in let ada = p.status == .satisfied; Task { @MainActor in self?.sambung(ada) } }
@@ -169,9 +173,13 @@ final class Web: WKWebView {
     @objc func perbaruiTugas() { Task { await edunex.perbarui() } }
     @objc func keluarEdunex() { edunex.keluar() }
     @objc func kembalikan() { edunex.dibuang = []; kirimTugas() }
-    func cek() { Task { await six.cek(); await six.cekHadir() }; Task { await edunex.cek() } }
+    /// Cuma ngebuka halaman rilisnya di browser. Yang ngunduh dan masang tetap lu.
+    @objc func unduh() { bukaAlamat(Versi.halaman) }
+    func cek() { Task { await six.cek(); await six.cekHadir() }; Task { await edunex.cek() }; Task { await versi.cek() } }
     func kirimJadwal() { web.evaluateJavaScript("window.terima&&terima(\(six.isi))") }
     func kirimTugas() { web.evaluateJavaScript("window.terimaTugas&&terimaTugas(\(edunex.isi))") }
+
+    func kirimVersi() { web.evaluateJavaScript("window.terimaVersi&&terimaVersi(\(!versi.tampil.isEmpty))") }
 
     /// Dari tombol "Ya, kumpulkan" di halaman.
     func kumpulin(_ i: [String: Any]) async {
@@ -195,6 +203,7 @@ final class Web: WKWebView {
         guard ada, nyambung == false else { return }
         if six.pesan == "offline" { six.berikutnya = .distantPast }
         if edunex.pesan == "offline" { edunex.berikutnya = .distantPast }
+        if versi.gagal { versi.berikutnya = .distantPast }
         cek()
     }
 
@@ -268,7 +277,9 @@ final class Web: WKWebView {
         switch aksi {
         case "geser":
             web.bolehGeser = true
-        case "siap": kirimJadwal(); kirimTugas(); cek()
+        case "siap": kirimJadwal(); kirimTugas(); kirimVersi(); cek()
+        case "unduh": unduh()
+        case "nantiVersi": versi.tunda()
         case "login": masuk()
         case "perbarui": perbarui()
         case "loginEdunex": masukEdunex()

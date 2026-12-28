@@ -9,6 +9,7 @@ extension App {
         guard !UserDefaults.standard.bool(forKey: "ujiJalan-\(getpid())") else { return }; UserDefaults.standard.set(true, forKey: "ujiJalan-\(getpid())")   // halaman dimuat ulang: tesnya jangan kemulai lagi
         let e = ProcessInfo.processInfo.environment
         if let t = e["UJI_TUA"] { Task { let k = await ujiTua(t, e["UJI_OUT"]!); fflush(stdout); exit(k ? 0 : 1) }; return }
+        if e["UJI_RILIS"] != nil { Task { let k = await ujiVersi(e["UJI_OUT"]!); fflush(stdout); exit(k ? 0 : 1) }; return }
         if let b = e["UJI_KACAU"] { Task { let k = await ujiKacau(UInt64(b) ?? 1); fflush(stdout); exit(k ? 0 : 1) }; return }
         if e["UJI_PELAN"] != nil { Task { let k = await ujiPelan(); fflush(stdout); exit(k ? 0 : 1) }; return }
         if let b = e["UJI_HADIR"] { Task { let k = await ujiHadir(b, e["UJI_OUT"]!); fflush(stdout); exit(k ? 0 : 1) }; return }
@@ -89,6 +90,50 @@ extension App {
         edunex.keluar(); _ = await tunggu(5) { !self.edunex.sibuk }
         print("keluar:", edunex.akun == nil, Kunci.baca("edunex") == nil, simpan.data(forKey: "tugas") == nil, await kanan())
         print("LOG", await edu("/_log"))
+    }
+    /// Pemberitahuan versi baru, lawan halaman rilis GitHub tiruan.
+    func ujiVersi(_ out: String) async -> Bool {
+        var beres = true
+        func cek(_ nama: String, _ ok: Bool, _ lihat: String = "") { beres = beres && ok; print(ok ? "ok   " : "GAGAL", nama, lihat) }
+        func rilis(_ p: String) async -> String { (try? await URLSession.shared.data(from: URL(string: p, relativeTo: Versi.tanya!)!)).map { String(decoding: $0.0, as: UTF8.self) } ?? "" }
+        func ulang() async { versi.berikutnya = .distantPast; await versi.cek() }
+        func tampak() async -> Bool { await js("return !document.querySelector('#vb').hidden") == "1" }
+        func menit() -> Int { Int((versi.berikutnya.timeIntervalSinceNow / 60).rounded()) }
+        for (a, b, k) in [("0.10", "0.9", true), ("1.0", "0.9.1", true), ("0.9.1", "0.9", true), ("0.9", "0.9.1", false), ("1.0", "1.0.0", false), ("0.9", "0.10", false), ("0.9.1", "0.9.1", false)] { cek("urutan \(a) lawan \(b)", Versi.lebihBaru(a, b) == k) }
+
+        cek("pas dibuka langsung ngecek dan muncul", await tunggu(8) { self.versi.baru == "99.0" }); _ = await js("await new Promise(r=>setTimeout(r,400));return 1")
+        cek("pemberitahuannya kelihatan", await tampak(), await js("return document.querySelector('#vb').innerText.replace(/\\s+/g,' ')"))
+        var buka: [URL] = []; bukaAlamat = { buka.append($0) }
+        cek("menu: unduh", menu("Unduh versi 99.0")); cek("menu: kebuka halaman rilis", await tunggu(3) { buka == [Versi.halaman] }); buka = []
+        cek("ngecek lagi besok", menit() == 1440, "\(menit())")
+        let n = await rilis("/_log"); await versi.cek(); await versi.cek(); cek("belum waktunya: nggak nanya", await rilis("/_log") == n)
+        let lain = Versi(); cek("dibuka ulang: masih inget, nggak nanya lagi", lain.baru == "99.0" && lain.tampil == "99.0" && lain.berikutnya > Date())
+        for t in ["light", "dark"] { _ = await js("document.documentElement.dataset.theme='\(t)';paint();return 1"); await gambar("versi-\(t)", out) }
+        let r = await js("const b=e=>document.querySelector(e).getBoundingClientRect(),a=b('#vb'),s=b('.scene');return a.right<=s.right&&a.top>=s.top&&[...document.querySelectorAll('.hero h2,.hero .big *,.hero #sum')].every(e=>e.getBoundingClientRect().right<=a.left)&&[...document.querySelectorAll('#vb button')].every(e=>e.offsetHeight>=40&&e.offsetWidth>=40)")
+        cek("nggak nabrak tulisan lain", r == "1", await js("return JSON.stringify(document.querySelector('#vb').getBoundingClientRect())"))
+        cek("ngintip jam lain: gantian sama tombol kembali", await js("v=v>12?7:18;drawDay();const a=document.querySelector('#vb').hidden&&!document.querySelector('#pk').hidden;document.querySelector('#pk').click();return a&&!document.querySelector('#vb').hidden&&document.querySelector('#pk').hidden") == "1")
+        cek("halaman dimuat ulang: muncul lagi", await { web.reload(); try? await Task.sleep(nanoseconds: 1_500_000_000); return await tampak() }())
+
+        await klik("#vb [data-k=unduh]"); _ = await tunggu(3) { !buka.isEmpty }
+        cek("Unduh: buka halaman rilis", buka == [Versi.halaman], "\(buka)"); let masih = await tampak(); cek("Unduh: pemberitahuannya masih ada", masih)
+        await klik("#vb [data-k=nantiVersi]"); _ = await tunggu(3) { self.versi.tampil == "" }; try? await Task.sleep(nanoseconds: 200_000_000)
+        cek("Nanti: ilang", await !tampak() && versi.tampil == ""); cek("Nanti: di menu tetap ada", menu("Unduh versi 99.0", tekan: false))
+        cek("Nanti: kesimpen", Versi().tampil == "" && Versi().baru == "99.0")
+        versi.nanti?.kapan = Date() - 6.9 * 86400; await versi.cek(); cek("Nanti: belum seminggu", await !tampak())
+        versi.nanti?.kapan = Date() - 7.1 * 86400; await versi.cek(); try? await Task.sleep(nanoseconds: 200_000_000); cek("Nanti: seminggu kemudian muncul lagi", await tampak())
+        versi.tunda(); _ = await rilis("/_versi/v99.1"); await ulang(); try? await Task.sleep(nanoseconds: 200_000_000); cek("Nanti: ada yang lebih baru lagi, langsung muncul", await tampak() && versi.baru == "99.1")
+
+        for (m, j) in [("mati", 60), ("404", 60), ("500", 60), ("wifi", 60), ("wifi2", 60), ("luar", 60), ("muter", 60), ("429", 120)] {
+            _ = await rilis("/_mode/\(m)"); _ = await rilis("/_versi/v0.1"); await ulang()
+            cek("\(m): yang udah ketahuan tetap, nyoba lagi \(j) menit", versi.baru == "99.1" && menit() == j, "\(versi.baru ?? "-") \(menit())")
+        }
+        _ = await rilis("/_mode/mati"); await ulang(); _ = await rilis("/_mode/biasa"); _ = await rilis("/_versi/v99.2"); sambung(false); sambung(true)
+        cek("internet balik: dicoba lagi sendiri", await tunggu(5) { self.versi.baru == "99.2" })
+        _ = await rilis("/_mode/pindah"); _ = await rilis("/_versi/v99.3"); await ulang(); cek("repo ganti nama: tetap ngikut", versi.baru == "99.3" && menit() == 1440)
+        _ = await rilis("/_mode/biasa")
+        for t in ["terbaru", "v1", "v99.0-beta", "v9999999999999999999.0", "v1.2%3Cimg%3E"] { _ = await rilis("/_versi/\(t)"); await ulang(); cek("tag aneh \(t) dicuekin", versi.baru == "99.3" && menit() == 60, versi.baru ?? "-") }
+        for t in ["v" + versi.ini, versi.ini, "v0.1"] { _ = await rilis("/_versi/\(t)"); await ulang(); try? await Task.sleep(nanoseconds: 200_000_000); cek("\(t): nggak lebih baru, ilang", await !tampak() && versi.baru == nil && !menu("Unduh versi", tekan: false)) }
+        return beres
     }
     /// Hover, tugas telat lama, hapus, balikin. Aplikasinya dibuka tiga kali: isi, pakai, ingat.
     func ujiTua(_ tahap: String, _ out: String) async -> Bool {
@@ -485,11 +530,11 @@ extension App {
         return NSPoint(x: a[0] * skala, y: panel.frame.height - a[1] * skala)
     }
     /// Buka menu klik kanan, terus pencet yang judulnya persis segini.
-    func menu(_ judul: String) -> Bool {
+    func menu(_ judul: String, tekan: Bool = true) -> Bool {
         let m = NSMenu(); m.autoenablesItems = false
         web.willOpenMenu(m, with: NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
-        guard let i = m.items.firstIndex(where: { $0.title == judul }) else { return false }
-        m.performActionForItem(at: i); return true
+        guard let i = m.items.firstIndex(where: { tekan ? $0.title == judul : $0.title.hasPrefix(judul) }) else { return false }
+        if tekan { m.performActionForItem(at: i) }; return true
     }
     func mouse(_ t: NSEvent.EventType, _ p: NSPoint) {
         panel.sendEvent(NSEvent.mouseEvent(with: t, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: t == .leftMouseUp ? 0 : 1)!)

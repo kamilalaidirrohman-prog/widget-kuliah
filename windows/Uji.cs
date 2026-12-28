@@ -9,6 +9,7 @@ using System.Linq;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -32,7 +33,7 @@ namespace WidgetKuliah
             try
             {
                 Pastiin("halaman kebuka", sukses);
-                switch (Env("UJI")) { case "tampil": await UjiTampil(); break; case "six": await UjiSix(); break; case "edu": await UjiEdu(); break; case "hadir1": case "hadir2": case "hadir3": case "hadir4": await UjiHadir(Env("UJI")); break; case "kumpul": case "kumpul2": await UjiKumpul(Env("UJI") == "kumpul2"); break; case "kacau": await UjiKacau(); break; default: Pastiin("nama tes", false); break; }
+                switch (Env("UJI")) { case "tampil": await UjiTampil(); break; case "six": await UjiSix(); break; case "edu": await UjiEdu(); break; case "hadir1": case "hadir2": case "hadir3": case "hadir4": await UjiHadir(Env("UJI")); break; case "kumpul": case "kumpul2": await UjiKumpul(Env("UJI") == "kumpul2"); break; case "kacau": await UjiKacau(); break; case "versi": await UjiVersi(); break; default: Pastiin("nama tes", false); break; }
             }
             catch (Exception e) { Pastiin("nggak ada yang meledak", false, e.ToString()); }
             Pastiin("nggak ada galat yang ketelan", !File.Exists(Path.Combine(hasil, "meledak.txt")));
@@ -192,6 +193,48 @@ namespace WidgetKuliah
             return false;
         }
         static bool Polos(string cari) => Directory.GetFiles(Simpanan.Folder).Any(f => Encoding.UTF8.GetString(File.ReadAllBytes(f)).Contains(cari));
+
+        /// Pemberitahuan versi baru, lawan halaman rilis GitHub tiruan.
+        async Task UjiVersi()
+        {
+            Task<string> Rilis(string p) => Server(new Uri(new Uri(Versi.Tanya), p).AbsoluteUri);
+            async Task Ulang() { versi.Berikutnya = DateTime.MinValue; await versi.Cek(); await Task.Delay(150); }
+            async Task<bool> Tampak() => await Js("return !document.querySelector('#vb').hidden") == "true";
+            int Menit() => (int)Math.Round((versi.Berikutnya - DateTime.UtcNow).TotalMinutes);
+            bool Menu(string awal, bool tekan = false) { IsiMenu(); var m = menu.Items.OfType<ToolStripMenuItem>().FirstOrDefault(x => x.Text.StartsWith(awal)); if (tekan) m?.PerformClick(); return m != null; }
+            var buka = new List<string>(); bukaAlamat = buka.Add;
+            foreach (var x in new[] { "0.10 0.9 1", "1.0 0.9.1 1", "0.9.1 0.9 1", "0.9 0.9.1 0", "1.0 1.0.0 0", "0.9 0.10 0", "0.9.1 0.9.1 0" }.Select(x => x.Split(' '))) Pastiin("urutan " + x[0] + " lawan " + x[1], Versi.LebihBaru(x[0], x[1]) == (x[2] == "1"));
+            Pastiin("nomor versi ini", Regex.IsMatch(versi.Ini, @"^\d+\.\d+\.\d+$"), versi.Ini);
+
+            Pastiin("pas dibuka langsung ngecek dan muncul", await Tunggu(10, () => versi.Baru == "99.0")); await Task.Delay(500);
+            Pastiin("pemberitahuannya kelihatan", await Tampak(), await Js("return document.querySelector('#vb').innerText"));
+            Pastiin("menu: kebuka halaman rilis", Menu("Unduh versi 99.0", true) && buka.SequenceEqual(new[] { Versi.Halaman })); buka.Clear();
+            Pastiin("ngecek lagi besok", Menit() == 1440, Menit().ToString());
+            var n = await Rilis("/_log"); await versi.Cek(); await versi.Cek(); Pastiin("belum waktunya: nggak nanya", await Rilis("/_log") == n);
+            var lain = new Versi(); Pastiin("dibuka ulang: masih inget, nggak nanya lagi", lain.Baru == "99.0" && lain.Tampil == "99.0" && lain.Berikutnya > DateTime.UtcNow);
+            foreach (var t in new[] { "light", "dark" }) { await Js("document.documentElement.dataset.theme='" + t + "';paint();return 1"); await Gambar("versi-" + t); }
+            Pastiin("nggak nabrak tulisan lain", await Js("const b=e=>document.querySelector(e).getBoundingClientRect(),a=b('#vb'),s=b('.scene');return a.right<=s.right&&a.top>=s.top&&[...document.querySelectorAll('.hero h2,.hero .big *,.hero #sum')].every(e=>e.getBoundingClientRect().right<=a.left)&&[...document.querySelectorAll('#vb button')].every(e=>e.offsetHeight>=40&&e.offsetWidth>=40)") == "true", await Js("return JSON.stringify(document.querySelector('#vb').getBoundingClientRect())"));
+            Pastiin("ngintip jam lain: gantian sama tombol kembali", await Js("v=v>12?7:18;drawDay();const a=document.querySelector('#vb').hidden&&!document.querySelector('#pk').hidden;document.querySelector('#pk').click();return a&&!document.querySelector('#vb').hidden&&document.querySelector('#pk').hidden") == "true");
+            web.CoreWebView2.Reload(); await Task.Delay(2000); Pastiin("halaman dimuat ulang: muncul lagi", await Tampak());
+
+            await Js("document.querySelector('#vb [data-k=unduh]').click();return 1"); await Tunggu(3, () => buka.Count > 0);
+            Pastiin("Unduh: buka halaman rilis", buka.SequenceEqual(new[] { Versi.Halaman }) && await Tampak(), string.Join(" ", buka));
+            await Js("document.querySelector('#vb [data-k=nantiVersi]').click();return 1"); await Tunggu(3, () => versi.Tampil == ""); await Task.Delay(200);
+            Pastiin("Nanti: ilang", !await Tampak() && versi.Tampil == ""); Pastiin("Nanti: di menu tetap ada", Menu("Unduh versi 99.0"));
+            Pastiin("Nanti: kesimpen", new Versi().Tampil == "" && new Versi().Baru == "99.0");
+            versi.TundaSejak(DateTime.UtcNow.AddDays(-6.9)); await versi.Cek(); await Task.Delay(150); Pastiin("Nanti: belum seminggu", !await Tampak());
+            versi.TundaSejak(DateTime.UtcNow.AddDays(-7.1)); await versi.Cek(); await Task.Delay(150); Pastiin("Nanti: seminggu kemudian muncul lagi", await Tampak());
+            versi.Tunda(); await Rilis("/_versi/v99.1"); await Ulang(); Pastiin("Nanti: ada yang lebih baru lagi, langsung muncul", await Tampak() && versi.Baru == "99.1");
+
+            await Rilis("/_versi/v0.1");
+            foreach (var x in new[] { "mati 60", "404 60", "500 60", "wifi 60", "wifi2 60", "luar 60", "muter 60", "429 120" }.Select(x => x.Split(' '))) { await Rilis("/_mode/" + x[0]); await Ulang(); Pastiin(x[0] + ": yang udah ketahuan tetap, nyoba lagi " + x[1] + " menit", versi.Baru == "99.1" && Menit() == int.Parse(x[1]), versi.Baru + " " + Menit()); }
+            await Rilis("/_mode/mati"); await Ulang(); await Rilis("/_mode/biasa"); await Rilis("/_versi/v99.2"); Sambung(false); Sambung(true);
+            Pastiin("internet balik: dicoba lagi sendiri", await Tunggu(5, () => versi.Baru == "99.2"));
+            await Rilis("/_mode/pindah"); await Rilis("/_versi/v99.3"); await Ulang(); Pastiin("repo ganti nama: tetap ngikut", versi.Baru == "99.3" && Menit() == 1440);
+            await Rilis("/_mode/biasa");
+            foreach (var t in new[] { "terbaru", "v1", "v99.0-beta", "v9999999999999999999.0", "v1.2%3Cimg%3E" }) { await Rilis("/_versi/" + t); await Ulang(); Pastiin("tag aneh " + t + " dicuekin", versi.Baru == "99.3" && Menit() == 60, versi.Baru); }
+            foreach (var t in new[] { "v" + versi.Ini, versi.Ini, "v0.1" }) { await Rilis("/_versi/" + t); await Ulang(); Pastiin(t + ": nggak lebih baru, ilang", !await Tampak() && versi.Baru == null && !Menu("Unduh versi")); }
+        }
 
         async Task UjiSix()
         {

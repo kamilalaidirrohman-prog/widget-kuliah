@@ -30,7 +30,7 @@ namespace WidgetKuliah
         DateTime terakhir = DateTime.MinValue;
         readonly SemaphoreSlim antre = new SemaphoreSlim(1, 1);   // yang baru nunggu yang sebelumnya beres
         readonly HttpClient klien = new HttpClient(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
-        static readonly string Nama = "WidgetKuliah/" + typeof(Sambungan).Assembly.GetName().Version.ToString(2) + " (widget mahasiswa, tidak resmi)";
+        static readonly string Nama = "WidgetKuliah/" + typeof(Sambungan).Assembly.GetName().Version.ToString(3) + " (widget mahasiswa, tidak resmi)";
 
         public Sambungan(double jeda, double batas) { Jeda = jeda; Batas = batas; }
 

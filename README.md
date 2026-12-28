@@ -81,13 +81,16 @@ Di Windows: klik kanan di widget, terus centang **Buka otomatis saat Windows din
 - **Geser widget:** tahan bagian langitnya, terus tarik.
 - **Menu:** klik kanan di widget. Di situ ada ukuran, perbarui sekarang, keluar akun, dan tutup aplikasi. Di Windows menunya juga ada di ikon kecil dekat jam.
 - **Intip jam lain:** geser orang yang lagi jalan di gambar.
+- **Ganti versi:** kalau ada versi baru, di pojok kanan atas widget muncul "Ada versi baru". Klik **Unduh** buat buka halaman Releases, atau **Nanti** biar diingetin lagi seminggu kemudian. Widget nggak pernah ganti versinya sendiri. (Baru ada di versi 0.9.1 ke atas.)
+
+  Cara gantinya: tutup dulu widgetnya lewat menu klik kanan, terus download dan pasang kayak di atas, timpa yang lama. Di Mac lu bakal diminta login lagi.
 
 ## Data lu ke mana aja
 
 - Password lu nggak pernah dibaca atau disimpan widget. Lu ngetiknya di halaman login ITB.
 - Setelah login, yang disimpan cuma kunci sesi, sama NIM lu buat buka halaman jadwal. Di Mac tempatnya di Keychain, penyimpanan password bawaannya. Di Windows filenya dikunci pakai enkripsi bawaan Windows, jadi cuma akun Windows lu yang bisa buka.
 - Jadwal dan tugas terakhir disimpan di laptop lu, biar tetap tampil pas nggak ada internet.
-- Widget cuma nyambung ke server SIX dan Edunex, plus halaman login Microsoft punya ITB pas lu login. Nggak ada server lain dan nggak ada pelacak dari widget ini. Di Windows, komponen WebView2 punya Microsoft yang dipakai buat nampilin halaman bisa nyambung sendiri ke Microsoft, misalnya buat cek keamanan halaman login. Yang bikin widget ini nggak nerima data apa pun.
+- Widget cuma nyambung ke server SIX dan Edunex, plus halaman login Microsoft punya ITB pas lu login. Sehari sekali dia juga ngecek halaman Releases di GitHub ini, cuma buat baca nomor versi terbarunya. Data lu nggak ikut dikirim, tapi kayak buka website biasa, GitHub bisa lihat alamat internet dan versi widget lu. Nggak ada server lain dan nggak ada pelacak dari widget ini. Di Windows, komponen WebView2 punya Microsoft yang dipakai buat nampilin halaman bisa nyambung sendiri ke Microsoft, misalnya buat cek keamanan halaman login. Yang bikin widget ini nggak nerima data apa pun.
 - File tugas dikirim ke tempat penyimpanan yang ditunjuk Edunex (Microsoft Azure), sama kayak kalau lu ngumpulin lewat webnya.
 - Jadwal diambil tiap 12 jam dan tugas tiap 15 menit. Pas ada kelas, status tombol hadirnya dicek tiap 2 menit. Permintaannya satu-satu, biar nggak ngebebanin server kampus.
 
@@ -159,6 +162,7 @@ windows\uji.ps1       # semua tes; jangan pegang mouse dulu
 | `hadir.swift` | tandai hadir |
 | `edunex.swift` | ngambil dan baca tugas |
 | `kumpulin.swift` | ngumpulin tugas |
+| `versi.swift` | ngecek versi baru |
 | `web/index.html` | tampilan, dipakai Mac dan Windows |
 | `uji.swift`, `uji/` | tes |
 | `windows/` | versi Windows (C#), nama filenya ngikutin yang di atas; jendelanya di `Program.cs` |

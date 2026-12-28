@@ -41,6 +41,8 @@ li+li{border-top:1px solid var(--line)}
 .big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.big b{font-size:40px;line-height:1.05;font-weight:600;letter-spacing:-.03em}.win .big b{line-height:1.2}.big span{font-size:16px;font-weight:500}
 #sum{display:flex;white-space:nowrap}#sum span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .peek{position:absolute;right:12px;top:12px;background:#fff;color:#17181a;border-radius:12px;padding:8px 12px;font-weight:500}.peek.sorot{background:#f0f0f1}
+/* selalu putih, jadi warnanya nggak ngikut tema */
+.baru{--ink:#17181a;--line:#17181a40;display:flex;align-items:center;gap:4px;padding:0 4px 0 12px;animation:mc .2s ease-out}.baru .lnk{min-width:44px;padding:8px;text-align:center}@keyframes mc{from{opacity:0;transform:translateY(-4px)}}
 .scrub{position:absolute;left:0;bottom:0;width:100%;height:112px;margin:0;-webkit-appearance:none;background:none;cursor:pointer;border-radius:0 0 20px 20px}
 .scrub::-webkit-slider-runnable-track{height:112px}.scrub::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:112px;background:none;cursor:grab}.scrub::-webkit-slider-thumb:active{cursor:grabbing}
 .scrub:focus-visible{outline:2px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 5px #17181a}
@@ -112,11 +114,11 @@ body:not(.gerak) :is(.cloud,.kite){animation-play-state:paused}
 .file{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .file>span{min-width:0}.file b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 label{display:block;font-weight:500}textarea{display:block;width:100%;height:64px;margin-top:4px;resize:none;font:inherit;color:inherit;background:var(--card);border:1px solid var(--sub);border-radius:12px;padding:8px 12px;-webkit-user-select:text}
-@media(prefers-reduced-motion:reduce){.days::before,.t,.t *,.lh .bk svg,#kt,#ks{transition:none}.cloud,.kite,.walk .leg{animation:none}}
+@media(prefers-reduced-motion:reduce){.days::before,.t,.t *,.lh .bk svg,#kt,#ks{transition:none}.cloud,.kite,.walk .leg,.baru{animation:none}}
 </style></head><body>
 <main>
  <section class="w" aria-label="Widget kuliah">
-  <div class="scene" id="scene"><svg id="art" aria-hidden="true"></svg><div class="hero"><h2 id="dt"></h2><p class="big"><b id="bg"></b><span id="pl"></span></p><p id="sum"></p></div><input class="scrub" id="sc" type="range" min="360" max="1140" step="5" aria-label="Lihat jam lain"><button class="peek" id="pk" hidden>Kembali ke sekarang</button></div>
+  <div class="scene" id="scene"><svg id="art" aria-hidden="true"></svg><div class="hero"><h2 id="dt"></h2><p class="big"><b id="bg"></b><span id="pl"></span></p><p id="sum"></p></div><input class="scrub" id="sc" type="range" min="360" max="1140" step="5" aria-label="Lihat jam lain"><button class="peek" id="pk" hidden>Kembali ke sekarang</button><div class="peek baru" id="vb" hidden><span>Ada versi baru</span><button class="lnk" data-k="unduh" aria-label="Unduh versi baru">Unduh</button><button class="lnk" data-k="nantiVersi" aria-label="Nanti, ingatkan seminggu lagi">Nanti</button></div></div>
   <div class="card" id="ks"><div class="days" id="days"></div><div id="cls" style="display:contents"></div></div>
   <div class="card" id="kt"><div id="isi"><div class="th" id="th"><h2>Tugas</h2><span class="s" id="tsum"></span></div><div id="absen"></div><div id="task" style="display:contents"></div></div></div>
  </section>
@@ -167,7 +169,7 @@ const jamNow=()=>jamD(new Date()),HARI=new Date().toDateString();
 const WIN=window.chrome?.webview,kirim=(aksi,isi)=>(WIN||window.webkit?.messageHandlers?.app)?.postMessage({aksi,isi});
 let now=jamNow(),v=now,vis=6,open=-1,F={};const esc=x=>x.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const dur=h=>{const m=Math.round(h*60),j=m/60|0,r=m%60;return[j&&j+' jam',r&&r+' menit'].filter(Boolean).join(' ')};
-let day=0,gulir='',yakin='';   // yakin: id kelas yang lagi ditanya "beneran di kelas?"
+let VB=false,day=0,gulir='',yakin='';   // yakin: id kelas yang lagi ditanya "beneran di kelas?"
 const CEK='<svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5.5l3.8 3.8 7.2-7.8"/></svg>';
 // c[5]: id pertemuan. Keadaannya dari aplikasinya: [buka | kirim | ragu | beres | tutup, catatan]
 function hadir(id){const[k,note]=id&&S.hadir?.[id]||[];if(!k||k==='tutup')return'';const b=(a,x,c)=>`<button class="${c}" data-p="${a}" data-i="${esc(id)}">${x}</button>`;
@@ -185,7 +187,7 @@ function drawDay(){
  $('sum').innerHTML=cur?`<span>${esc(cur[0])}</span>, ${dur(cur[2]-v)} lagi`:nx?`<span>${esc(nx[0])}</span>, mulai ${dur(nx[1]-v)} lagi`:!ada?'Login agar jadwal kamu muncul di sini.':!S.waktu?'Jadwal kamu sedang diambil dari SIX.':!d[5]?'SIX belum menampilkan jadwal bulan ini.':d[4]?'Ada kelas hari ini yang tidak terbaca.'
   :cs.length?(tm&&tm[5]&&!tm[4]?'Besoknya '+(tm[3].length?`${tm[3].length} kelas, mulai ${jam(tm[3][0][1])}.`:'tidak ada kelas.'):'Tidak ada kelas lagi.'):v<5.5||v>18.2?'Tidak ada kelas. Selamat beristirahat.':'Tidak ada kelas. Saatnya bersantai.';
  $('sc').value=Math.round(v*60);$('sc').setAttribute('aria-valuetext',`${jam(v)}, ${k?$('bg').textContent+' '+k[4]+', ':''}${$('sum').textContent}`);
- $('pk').hidden=!day&&v===now;
+ $('pk').hidden=!day&&v===now;$('vb').hidden=!VB||!$('pk').hidden;
  const lagi=cs.length?0:S.kelas.filter(x=>x.tgl>d[6]).sort((a,b)=>a.tgl.localeCompare(b.tgl)||a.mulai-b.mulai)[0];
  const gl=$('cls').querySelector('ul')?.scrollTop||0,gk=d[6]+(k?k[1]:'')+Object.keys(S.hadir||{}).filter(i=>S.hadir[i][0]==='buka'),fp=document.activeElement?.dataset?.p;
  $('cls').innerHTML=cs.length?'<ul>'+cs.map((c,i)=>{
@@ -345,6 +347,8 @@ if(WIN){const kl=document.documentElement.classList;kl.add('win');addEventListen
 $('scene').onmousedown=e=>{if(e.button===0&&!e.target.closest('button,input'))kirim('geser')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)kirim(b.dataset.k)});
 window.terima=x=>{for(const i in x.hadir||{})if(x.hadir[i][0]==='beres'&&S.hadir?.[i]?.[0]!=='beres')$('live').textContent='Hadir. Sudah tercatat di SIX.';S=x;susun();drawDay();gerak(5000)};
+// Ada versi yang lebih baru di GitHub. Tempatnya gantian sama "Kembali ke sekarang".
+window.terimaVersi=x=>{if(x&&!VB)$('live').textContent='Ada versi baru Widget Kuliah.';VB=x;$('vb').hidden=!VB||!$('pk').hidden};
 // Lagi ngisi formulir: isiannya nggak diganggu, kecuali drafnya di Edunex emang berubah.
 window.terimaTugas=x=>{U=x;if(x.buang)BUANG=new Set(x.buang);susunTugas();if(open<0)F={};
  if(open>=0&&!F.beres){const n=isiF(T[open]);if(!berubahF()||F.baru)F={...n,err:F.err,cek:F.cek,baru:x.sibuk&&F.baru};else if(n.tanda===F.tanda||F.step)return;else F={...n,file:F.file&&n.lama.some(l=>sama(l.n)===sama(F.file.name))&&!F.lama.some(l=>sama(l.n)===sama(F.file.name))?null:F.file,text:F.text===F.asli?n.text:F.text,err:F.err};timpa()}

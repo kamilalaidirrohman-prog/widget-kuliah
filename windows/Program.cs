@@ -18,7 +18,7 @@ using Microsoft.Win32;
 namespace WidgetKuliah
 {
     // Widget Kuliah buat Windows 11: jendela di belakang semua jendela lain, isinya web/index.html. Kembarannya main.swift.
-    // Halaman itu sendiri nggak punya akses internet. Yang nyambung ke internet cuma Sambungan.cs (dipakai Six.cs, Edunex.cs, Kumpulin.cs), Hadir.cs, dan Login.cs.
+    // Halaman itu sendiri nggak punya akses internet. Yang nyambung ke internet cuma Sambungan.cs (dipakai Six.cs, Edunex.cs, Kumpulin.cs, Versi.cs), Hadir.cs, dan Login.cs.
     static class Program
     {
         public static readonly Icon Ikon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -63,6 +63,8 @@ namespace WidgetKuliah
         internal readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Transparent };
         internal readonly Six six = new Six();
         internal readonly Edunex edunex = new Edunex();
+        internal readonly Versi versi = new Versi();
+        internal Action<string> bukaAlamat = BukaAlamat;
         internal readonly Login login, loginEdunex;
         internal readonly Setelan setelan = Simpanan.Baca<Setelan>("setelan") ?? new Setelan();
         readonly ContextMenuStrip menu = new ContextMenuStrip();
@@ -115,7 +117,7 @@ namespace WidgetKuliah
                     BukaAlamat("https://developer.microsoft.com/microsoft-edge/webview2/consumer/");
                 Selesai(); return;
             }
-            six.Kabar = KirimJadwal; edunex.Kabar = KirimTugas;
+            six.Kabar = KirimJadwal; edunex.Kabar = KirimTugas; versi.Kabar = KirimVersi;
             NetworkChange.NetworkAddressChanged += JaringanBerubah;
             SystemEvents.DisplaySettingsChanged += LayarBerubah;
             jam.Start();
@@ -158,7 +160,9 @@ namespace WidgetKuliah
             switch (p.aksi)
             {
                 case "geser": Geser(); break;
-                case "siap": KirimJadwal(); KirimTugas(); Cek(); break;
+                case "siap": KirimJadwal(); KirimTugas(); KirimVersi(); Cek(); break;
+                case "unduh": Unduh(); break;
+                case "nantiVersi": versi.Tunda(); break;
                 case "login": login.Buka(); break;
                 case "perbarui": Jalan(six.Perbarui()); break;
                 case "loginEdunex": loginEdunex.Buka(); break;
@@ -192,12 +196,15 @@ namespace WidgetKuliah
         async Task BukaKelas(string id) { if (!await six.BukaKelas(id)) BukaAlamat("https://six.itb.ac.id/home"); }
         static async void Jalan(Task t) => await t;
         static void BukaAlamat(string u) { try { Process.Start(new ProcessStartInfo(u) { UseShellExecute = true }); } catch (Win32Exception) { } }
-        void Cek() { Jalan(CekSix()); Jalan(edunex.Cek()); }
+        void Cek() { Jalan(CekSix()); Jalan(edunex.Cek()); Jalan(versi.Cek()); }
+        /// Cuma ngebuka halaman rilisnya di browser. Yang ngunduh dan masang tetap lu.
+        void Unduh() => bukaAlamat(Versi.Halaman);
         async Task CekSix() { await six.Cek(); await six.CekHadir(); }
         /// Mesin halamannya bisa mati kapan aja (di-update, atau ditutup Windows). Nggak apa-apa: ProcessFailed yang ngebuka lagi.
         async void Kirim(string js) { try { await web.CoreWebView2.ExecuteScriptAsync(js); } catch (Exception e) when (e is InvalidOperationException || e is COMException) { } }
         void KirimJadwal() => Kirim("window.terima&&terima(" + six.Isi + ")");
         void KirimTugas() => Kirim("window.terimaTugas&&terimaTugas(" + edunex.Isi + ")");
+        void KirimVersi() => Kirim("window.terimaVersi&&terimaVersi(" + Json.Tulis(versi.Tampil != "") + ")");
 
         void JaringanBerubah(object s, EventArgs e) { try { BeginInvoke((Action)(() => Sambung(NetworkInterface.GetIsNetworkAvailable()))); } catch (InvalidOperationException) { } }
         /// Internet baru balik (laptop kebangun, Wi-Fi nyambung): yang tadi gagal dicoba lagi sekarang, nggak nunggu jadwalnya.
@@ -207,6 +214,7 @@ namespace WidgetKuliah
             if (!balik) return;
             if (six.Pesan == "offline") six.Berikutnya = DateTime.MinValue;
             if (edunex.Pesan == "offline") edunex.Berikutnya = DateTime.MinValue;
+            if (versi.Gagal) versi.Berikutnya = DateTime.MinValue;
             Cek();
         }
 
@@ -230,6 +238,7 @@ namespace WidgetKuliah
             var umpet = edunex.Daftar.tugas.Count(t => edunex.Dibuang.Contains(t.id)); if (umpet > 0) Baris($"Kembalikan {umpet} tugas yang dihapus", () => { edunex.Dibuang = new int[0]; KirimTugas(); });
             Garis();
             Baris("Buka otomatis saat Windows dinyalakan", () => Otomatis = !Otomatis, Otomatis);
+            if (versi.Baru is string baru) Baris("Unduh versi " + baru, Unduh);
             Baris("Keluar dari Widget Kuliah", Selesai);
         }
 
